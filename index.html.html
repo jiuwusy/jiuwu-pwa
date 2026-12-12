@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🌿 九午食养 · 食养开单系统</title>
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#3d5a3d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="九午食养">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" data-xlsx-loader="1"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif;
+  background:linear-gradient(180deg,#eef5e9,#e3efdc 500px,#edf5e8);
+  color:#2f3d2c;min-height:100vh;padding:14px 12px 100px;
+}
+.app{max-width:1520px;margin:0 auto}
+header.top{
+  display:flex;justify-content:center;align-items:center;
+  padding:14px 22px;background:#fdfff9;border:1px solid #d8e5cc;border-radius:16px;
+  box-shadow:0 6px 22px -12px rgba(60,90,50,.35);margin-bottom:14px;
+  text-align:center;
+}
+header.top h1{font-size:1.2rem;font-weight:700;letter-spacing:2px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+header.top h1 span{font-size:1.45rem}
+.bottom-nav{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:14px;
+  display:flex;gap:7px;background:#fdfff9;border:1px solid #d8e5cc;
+  padding:8px 10px;border-radius:999px;z-index:100;
+  box-shadow:0 14px 34px -12px rgba(60,90,50,.45),0 4px 12px -6px rgba(0,0,0,.06);
+}
+.bottom-nav .tab{
+  border:1px solid transparent;background:#f0f6ea;color:#4a6245;
+  padding:.52rem 1.15rem;border-radius:999px;cursor:pointer;font-size:.86rem;font-weight:600;
+  transition:.18s;white-space:nowrap;font-family:inherit;display:flex;align-items:center;gap:5px;
+}
+.bottom-nav .tab:hover{background:#e6f0dd}
+.bottom-nav .tab.active{background:#3d5a3d;color:#f4fbf0;border-color:#3d5a3d;box-shadow:0 6px 16px -6px rgba(50,80,45,.85)}
+.panel{display:none;animation:fade .22s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.card{
+  background:#fdfff9;border:1px solid #d8e5cc;border-radius:16px;
+  padding:14px 14px 16px;box-shadow:0 10px 26px -18px rgba(60,90,50,.45);margin-bottom:14px;
+}
+.card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-head h2{font-size:.95rem;font-weight:700;color:#2f3d2c}
+.head-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.sub-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.sub-tab{
+  border:1px solid #cfe0c3;background:#f0f6ea;color:#4a6245;
+  padding:.42rem .9rem;border-radius:999px;cursor:pointer;font-size:.8rem;font-weight:600;
+  transition:.18s;white-space:nowrap;font-family:inherit;
+}
+.sub-tab:hover{background:#e6f0dd}
+.sub-tab.active{background:#5d7d50;color:#f4fbf0;border-color:#5d7d50;box-shadow:0 4px 10px -4px rgba(80,110,70,.6)}
+.btn{
+  border:1px solid #c9d9bc;background:#f2f8ec;color:#3a4f35;
+  padding:.42rem .9rem;border-radius:999px;font-size:.8rem;font-weight:600;cursor:pointer;
+  transition:.18s;white-space:nowrap;font-family:inherit;
+}
+.btn:hover{background:#e6f0dd;transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.primary{background:#3d5a3d;border-color:#3d5a3d;color:#f4fbf0;box-shadow:0 5px 14px -6px rgba(50,80,45,.8)}
+.btn.primary:hover{background:#324a32}
+.btn.danger{background:#fbeeeb;border-color:#e8cec6;color:#a04a34}
+.btn.danger:hover{background:#f5ded8}
+.btn.sync{background:#e3f0dd;border-color:#b9d2a9;color:#3a5a32}
+.btn.sync:hover{background:#d5e8cb}
+.btn-sm{padding:.28rem .68rem;font-size:.74rem}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.table-scroll-box{position:relative}
+.scroll-top{
+  overflow-x:auto;overflow-y:hidden;height:22px;
+  background:#eaf2e3;border:1px solid #d8e5cc;border-bottom:none;
+  border-radius:12px 12px 0 0;display:none;
+  scrollbar-width:thin;scrollbar-color:#a9c39a #eaf2e3;
+}
+.scroll-top.visible{display:block}
+.scroll-top-inner{height:1px;width:100px}
+.scroll-top::-webkit-scrollbar{height:12px}
+.scroll-top::-webkit-scrollbar-thumb{background:#a9c39a;border-radius:6px;border:2px solid #eaf2e3;background-clip:padding-box}
+.scroll-top::-webkit-scrollbar-thumb:hover{background:#8fb07e}
+.scroll-top::-webkit-scrollbar-track{background:transparent}
+.table-wrap{
+  overflow:auto;border:1px solid #d8e5cc;border-radius:12px;background:#fff;
+  max-height:none;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:#a9c39a #f2f8ec;
+}
+.table-wrap::-webkit-scrollbar{height:13px;width:13px}
+.table-wrap::-webkit-scrollbar-thumb{background:#a9c39a;border-radius:7px;border:2px solid #eef4e8;background-clip:padding-box}
+.table-wrap::-webkit-scrollbar-thumb:hover{background:#8fb07e}
+.table-wrap::-webkit-scrollbar-track{background:#f2f8ec;border-radius:7px}
+.scroll-top.visible + .table-wrap{border-top-left-radius:0;border-top-right-radius:0}
+table.grid{border-collapse:collapse;width:100%;min-width:860px;font-size:.8rem}
+table.grid th{
+  background:#eaf2e3;color:#3f5239;font-weight:600;padding:.52rem .35rem;
+  border-bottom:2px solid #d0e0c4;border-right:1px solid #e0ebd7;text-align:center;
+  font-size:.74rem;white-space:nowrap;position:sticky;top:0;z-index:2;
+}
+table.grid th:last-child{border-right:none}
+table.grid td{
+  border-bottom:1px solid #eef4e8;border-right:1px solid #f1f7ec;
+  padding:.28rem .25rem;background:#fdfff9;text-align:center;vertical-align:middle;
+}
+table.grid td:last-child{border-right:none}
+table.grid td.idx{color:#96a88c;font-weight:600;font-size:.74rem}
+table.grid input,table.grid select{
+  width:100%;border:1px solid #d4e2c9;background:#fff;border-radius:7px;
+  padding:.32rem .38rem;font-size:.78rem;font-family:inherit;color:#2f3d2c;
+  outline:none;transition:.15s;min-width:0;
+}
+table.grid input:focus,table.grid select:focus{border-color:#8fb07e;box-shadow:0 0 0 3px rgba(143,176,126,.18)}
+table.grid input[type=number]{text-align:right}
+table.grid td.amt,table.grid td.o-amt{font-weight:600;color:#7a5a2a;font-variant-numeric:tabular-nums}
+.icon-btn{
+  border:1px solid #d8e5cc;background:#f6fbf2;color:#7d9470;width:24px;height:24px;
+  border-radius:7px;cursor:pointer;font-size:.68rem;line-height:1;transition:.15s;
+}
+.icon-btn:hover{background:#e8f2df;color:#a04a34;border-color:#d4c0b3}
+.empty td{color:#a8b5a0;font-style:italic;padding:1.8rem!important}
+table.grid.compact{font-size:.74rem;min-width:840px}
+table.grid.compact th{padding:.38rem .28rem;font-size:.7rem}
+table.grid.compact td{padding:.2rem .2rem}
+table.grid.compact input,
+table.grid.compact select{padding:.26rem .32rem;font-size:.74rem;border-radius:6px}
+table.grid.inv-table{min-width:720px;font-size:.78rem}
+table.grid.inv-table th{padding:.5rem .35rem;font-size:.72rem}
+table.grid.inv-table td{padding:.25rem .25rem}
+table.grid.inv-table input,
+table.grid.inv-table select{padding:.3rem .35rem;font-size:.76rem}
+table.grid.inv-table td.name-cell{font-weight:600;color:#3a4f35;text-align:left;padding-left:10px}
+.badge-done{
+  display:inline-block;margin-left:4px;font-size:.66rem;color:#4e7a42;
+  background:#e3f0dd;border:1px solid #c2d9b4;border-radius:999px;padding:1px 6px;
+  vertical-align:middle;white-space:nowrap;
+}
+.stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.8rem;color:#5f7058}
+.stats b{color:#2f3d2c;font-size:.9rem}
+.calc-box{
+  margin-top:10px;background:#f5faf0;border:1px dashed #cdddc0;border-radius:10px;
+  padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:.8rem;
+}
+.calc-box .item{display:flex;align-items:center;gap:5px;color:#5f7058}
+.calc-box b{font-size:.98rem;color:#7a5a2a;font-variant-numeric:tabular-nums}
+.calc-box input[type=number]{
+  width:66px;border:1px solid #d4e2c9;border-radius:7px;padding:.28rem .36rem;
+  text-align:right;font-size:.8rem;font-family:inherit;outline:none;
+}
+.calc-box input[type=number]:focus{border-color:#8fb07e;box-shadow:0 0 0 3px rgba(143,176,126,.18)}
+.calc-box .total b{color:#a04a34;font-size:1.2rem}
+.calc-box .btn{margin-left:auto}
+.customer-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.customer-fields label{display:flex;align-items:center;gap:6px;font-size:.8rem;color:#5f7058;white-space:nowrap}
+.customer-fields input{
+  flex:1;min-width:0;border:1px solid #d4e2c9;border-radius:8px;padding:.4rem .5rem;
+  font-size:.8rem;font-family:inherit;outline:none;background:#fff;
+}
+.customer-fields input:focus{border-color:#8fb07e;box-shadow:0 0 0 3px rgba(143,176,126,.18)}
+.order-footer{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;margin-top:12px}
+.order-footer label{flex:1;min-width:240px;display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:#5f7058}
+.order-footer textarea{
+  min-height:64px;border:1px solid #d4e2c9;border-radius:9px;padding:.5rem;
+  font-family:inherit;font-size:.8rem;resize:vertical;outline:none;
+}
+.order-footer textarea:focus{border-color:#8fb07e;box-shadow:0 0 0 3px rgba(143,176,126,.18)}
+.order-total{
+  background:#f0f7ea;border:1px solid #d6e5cb;border-radius:12px;
+  padding:.7rem 1.4rem;font-size:.85rem;color:#4a5f44;display:flex;align-items:center;
+  align-self:center;white-space:nowrap;
+}
+.order-total b{font-size:1.55rem;color:#a04a34;margin-left:6px;font-variant-numeric:tabular-nums}
+.modal-mask{
+  position:fixed;inset:0;background:rgba(30,45,25,.45);backdrop-filter:blur(2px);
+  z-index:300;display:none;align-items:center;justify-content:center;padding:14px;
+}
+.modal-mask.show{display:flex}
+.modal{
+  background:#fdfff9;border:1px solid #d8e5cc;border-radius:16px;width:100%;max-width:760px;
+  max-height:92vh;display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 24px 60px -20px rgba(30,50,25,.6);
+}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:13px 18px;border-bottom:1px solid #e3efd9;background:#f3f9ee;
+}
+.modal-head h3{font-size:1rem;font-weight:700;color:#2f3d2c}
+.modal-body{padding:14px 18px;overflow:auto;flex:1}
+.modal-body .hint{font-size:.78rem;color:#6f8a64;line-height:1.7;margin-bottom:8px}
+#ocrText{
+  width:100%;min-height:110px;border:1px solid #d4e2c9;border-radius:10px;
+  padding:.6rem;font-family:inherit;font-size:.84rem;resize:vertical;outline:none;background:#fff;
+}
+#ocrText:focus{border-color:#8fb07e;box-shadow:0 0 0 3px rgba(143,176,126,.18)}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ocr-preview{max-height:310px;overflow:auto;border:1px solid #e3efd9;border-radius:10px;background:#fff}
+.ocr-preview table{width:100%;border-collapse:collapse;font-size:.8rem}
+.ocr-preview th{
+  background:#f0f7ea;padding:6px 4px;font-size:.74rem;position:sticky;top:0;z-index:1;
+  border-bottom:1px solid #dbe9cf;
+}
+.ocr-preview td{padding:5px 4px;border-top:1px solid #eef4e8;text-align:center}
+.ocr-preview td input[type=number]{width:76px;border:1px solid #d4e2c9;border-radius:6px;padding:.24rem .3rem;font-size:.78rem;text-align:right}
+.ocr-preview td input[type=text]{width:100%;border:1px solid #d4e2c9;border-radius:6px;padding:.24rem .3rem;font-size:.78rem}
+.ocr-status-ok{color:#4e7a42;font-size:.72rem;white-space:nowrap}
+.ocr-status-warn{color:#b06a2a;font-size:.72rem;white-space:nowrap}
+.modal-foot{
+  display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid #e3efd9;
+  background:#f7fbf3;flex-wrap:wrap;
+}
+.ocr-summary{font-size:.78rem;color:#5f7058}
+.foot-btns{margin-left:auto;display:flex;gap:8px}
+#toast{
+  position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);
+  background:#2f3d2c;color:#f4fbf0;padding:.62rem 1.3rem;border-radius:999px;
+  font-size:.8rem;opacity:0;pointer-events:none;transition:.25s;z-index:999;
+  box-shadow:0 10px 30px -10px rgba(0,0,0,.45);max-width:90vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.confirm-modal-body{font-size:.92rem;line-height:1.8;color:#3a4f35;padding:4px 0}
+.confirm-modal-body b{color:#a04a34}
+@media (max-width: 480px){
+  body{padding:10px 8px 96px}
+  header.top{padding:10px 14px;border-radius:14px}
+  header.top h1{font-size:1.05rem}
+  .card{padding:12px 10px 14px;border-radius:14px}
+  .card-head h2{font-size:.9rem}
+  .btn{padding:.38rem .78rem;font-size:.76rem}
+  .bottom-nav{padding:7px 8px;gap:5px;bottom:10px}
+  .bottom-nav .tab{padding:.46rem .95rem;font-size:.8rem}
+  .sub-tab{padding:.38rem .78rem;font-size:.75rem}
+  table.grid.compact{min-width:820px}
+  table.grid.inv-table{min-width:700px}
+  .modal-body{padding:12px}
+  .modal-foot{padding:10px 12px}
+  .scroll-top{height:20px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <h1><span>🌿</span> 九午食养</h1>
+  </header>
+
+  <section class="panel active" id="panel-formula">
+    <div class="card">
+      <div class="sub-tabs" id="subTabs">
+        <button class="sub-tab active" data-cat="liangcha">🍵 凉茶</button>
+        <button class="sub-tab" data-cat="chabao">🫖 凉茶茶包</button>
+        <button class="sub-tab" data-cat="huacha">🌸 花茶</button>
+        <button class="sub-tab" data-cat="yaojiu">🍶 药酒</button>
+        <button class="sub-tab" data-cat="daican">🥣 代餐</button>
+        <button class="sub-tab" data-cat="yaoshan">🍲 药膳</button>
+        <button class="sub-tab" data-cat="gaofang">🍯 膏方</button>
+      </div>
+      <div id="recipeArea"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-order">
+    <div class="sub-tabs" id="orderTabs">
+      <button class="sub-tab active" data-otab="current">🧾 当前单据</button>
+      <button class="sub-tab" data-otab="history">📚 历史订单<span id="historyCount"></span></button>
+    </div>
+
+    <div id="orderCurrent">
+      <div class="card">
+        <div class="card-head">
+          <h2>🧾 发货单 · 点单</h2>
+          <div class="head-actions">
+            <button class="btn primary" id="btnAddItem">＋ 添加条目</button>
+            <button class="btn sync" id="btnDeductStock">📦 扣减库存</button>
+            <button class="btn" id="btnSaveOrder">💾 保存到历史</button>
+            <button class="btn" id="btnExport">📤 导出明细</button>
+            <button class="btn danger" id="btnClearOrder">清空单据</button>
+          </div>
+        </div>
+
+        <div class="customer-fields">
+          <label>姓名 <input id="cusName" placeholder="顾客姓名"></label>
+          <label>电话 <input id="cusPhone" placeholder="联系电话"></label>
+          <label>地址 <input id="cusAddr" placeholder="收货地址"></label>
+          <label>日期 <input type="date" id="cusDate"></label>
+        </div>
+
+        <div class="table-scroll-box" data-scroll-box>
+          <div class="scroll-top"><div class="scroll-top-inner"></div></div>
+          <div class="table-wrap">
+            <table class="grid" style="min-width:1120px">
+              <thead>
+                <tr>
+                  <th style="width:38px">#</th>
+                  <th style="width:110px">品名</th>
+                  <th style="min-width:170px">用法 / 明细</th>
+                  <th style="width:62px">天数</th>
+                  <th style="width:66px">一天次数</th>
+                  <th style="width:74px">一次用量</th>
+                  <th style="width:78px">总数量</th>
+                  <th style="width:64px">单位</th>
+                  <th style="width:86px">单价(元)</th>
+                  <th style="width:86px">金额(元)</th>
+                  <th style="min-width:90px">备注</th>
+                  <th style="width:44px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="orderBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="order-footer">
+          <label>备注 / 特别叮嘱（将合并进导出明细的注意事项）
+            <textarea id="orderNote" placeholder="例如：本单为 7 天量，请冷藏保存……"></textarea>
+          </label>
+          <div class="order-total">合计金额<b id="orderTotal">0.00</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="orderHistory" style="display:none">
+      <div class="card">
+        <div class="card-head">
+          <h2>📚 历史订单汇总</h2>
+          <div class="head-actions">
+            <button class="btn danger" id="btnClearHistory">清空历史</button>
+          </div>
+        </div>
+        <div class="table-scroll-box" data-scroll-box>
+          <div class="scroll-top"><div class="scroll-top-inner"></div></div>
+          <div class="table-wrap">
+            <table class="grid" style="min-width:900px">
+              <thead>
+                <tr>
+                  <th style="width:38px">#</th>
+                  <th style="width:160px">保存时间</th>
+                  <th style="min-width:100px">顾客</th>
+                  <th style="width:100px">单据日期</th>
+                  <th style="width:70px">条目</th>
+                  <th style="width:110px">合计金额</th>
+                  <th style="min-width:220px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="historyList"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stats" id="historyStats"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-herbs">
+    <div class="sub-tabs" id="herbTabs">
+      <button class="sub-tab active" data-htab="inventory">📊 药材库存</button>
+      <button class="sub-tab" data-htab="checkin">📥 入库登记</button>
+    </div>
+
+    <div id="herbInventory">
+      <div class="card">
+        <div class="card-head">
+          <h2>📊 药材库存 · 可编辑</h2>
+          <div class="head-actions">
+            <button class="btn" id="btnExportInventory">📤 导出库存</button>
+          </div>
+        </div>
+        <div class="table-scroll-box" data-scroll-box>
+          <div class="scroll-top"><div class="scroll-top-inner"></div></div>
+          <div class="table-wrap">
+            <table class="grid inv-table">
+              <thead>
+                <tr>
+                  <th style="width:38px">#</th>
+                  <th style="width:100px">药材名称</th>
+                  <th style="min-width:120px">规格</th>
+                  <th style="width:100px">当前单价(元/kg)</th>
+                  <th style="width:96px">总入库量</th>
+                  <th style="width:60px">单位</th>
+                  <th style="width:106px">最新入库日期</th>
+                  <th style="width:100px">库存总值</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stats" id="inventoryStats"></div>
+      </div>
+    </div>
+
+    <div id="herbCheckin" style="display:none">
+      <div class="card">
+        <div class="card-head">
+          <h2>📥 入库登记流水</h2>
+          <div class="head-actions">
+            <button class="btn primary" id="btnAddHerb">＋ 新增</button>
+            <button class="btn" id="btnImportHerbs" title="支持 Excel(.xlsx/.xls) / CSV / TXT">📥 导入</button>
+            <button class="btn" id="btnTemplateHerbs" title="下载 Excel / CSV 模板">📄 模板</button>
+            <button class="btn" id="btnSeedHerbs">示例</button>
+            <button class="btn" id="btnExportHerbs">📤 导出</button>
+            <button class="btn danger" id="btnClearHerbs">清空</button>
+            <input type="file" id="herbFileInput"
+                   accept=".csv,.txt,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain"
+                   style="display:none">
+          </div>
+        </div>
+        <div class="table-scroll-box" data-scroll-box>
+          <div class="scroll-top"><div class="scroll-top-inner"></div></div>
+          <div class="table-wrap">
+            <table class="grid compact">
+              <thead>
+                <tr>
+                  <th style="width:34px">#</th>
+                  <th style="width:96px">药材名称</th>
+                  <th style="width:66px">入库数量</th>
+                  <th style="width:58px">单位</th>
+                  <th style="width:78px">单价(元/kg)</th>
+                  <th style="width:72px">金额(元)</th>
+                  <th style="width:108px">入库日期</th>
+                  <th style="width:96px">产地/规格</th>
+                  <th style="width:92px">批号</th>
+                  <th style="width:64px">经手人</th>
+                  <th style="width:76px">备注</th>
+                  <th style="width:40px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="herbBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stats" id="herbStats"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="bottom-nav">
+  <button class="tab active" data-tab="formula">🌿 食养方</button>
+  <button class="tab" data-tab="order">🧾 订单</button>
+  <button class="tab" data-tab="herbs">📦 药材</button>
+</nav>
+
+<div class="modal-mask" id="ocrModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📷 批量文字识别 · 组方录入</h3>
+      <button class="icon-btn" data-ocr-close title="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint">
+        将处方 / 组方文字粘贴到下面，支持「黄芪15g 当归10g」「15g黄芪」等格式，自动识别药材名与克数并匹配药材库单价。
+      </p>
+      <textarea id="ocrText" placeholder="示例：&#10;黄芪 15g&#10;当归 10克&#10;枸杞 10&#10;陈皮 6g&#10;&#10;或一行写：黄芪15g 当归10g 枸杞10g"></textarea>
+      <div class="modal-actions">
+        <button class="btn" data-ocr-sample>填入示例</button>
+        <button class="btn primary" data-ocr-parse>🔍 识别解析</button>
+        <button class="btn" data-ocr-clear>清空文字</button>
+      </div>
+      <div id="ocrPreview" class="ocr-preview">
+        <div style="padding:1.2rem;text-align:center;color:#a8b5a0;font-size:.8rem">粘贴文字后点击「识别解析」</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="ocr-summary" id="ocrSummary">尚未识别</span>
+      <div class="foot-btns">
+        <button class="btn" data-ocr-close>取消</button>
+        <button class="btn primary" data-ocr-import disabled>导入到当前配方</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="confirmModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head">
+      <h3 id="confirmTitle">确认操作</h3>
+      <button class="icon-btn" id="confirmClose" title="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-modal-body" id="confirmText"></div>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-end">
+      <button class="btn" id="confirmCancel">取消</button>
+      <button class="btn danger" id="confirmOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="herbList"></datalist>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+  const round2 = n => Math.round((+n || 0) * 100) / 100;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+  const fmt = n => round2(n).toFixed(2);
+  const todayStr = () => {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  /* ==================== 自定义确认对话框 ==================== */
+  let confirmResolve = null;
+  function showConfirm(html, title = '确认操作') {
+    return new Promise((resolve) => {
+      confirmResolve = resolve;
+      $('#confirmTitle').textContent = title;
+      $('#confirmText').innerHTML = html;
+      $('#confirmModal').classList.add('show');
+    });
+  }
+  function finishConfirm(result) {
+    $('#confirmModal').classList.remove('show');
+    if (confirmResolve) {
+      const r = confirmResolve;
+      confirmResolve = null;
+      r(result);
+    }
+  }
+  function bindConfirmEvents() {
+    $('#confirmOk').addEventListener('click', () => finishConfirm(true));
+    $('#confirmCancel').addEventListener('click', () => finishConfirm(false));
+    $('#confirmClose').addEventListener('click', () => finishConfirm(false));
+    $('#confirmModal').addEventListener('click', (e) => {
+      if (e.target === $('#confirmModal')) finishConfirm(false);
+    });
+  }
+
+  /* ==================== 文件保存 ==================== */
+  async function saveBlobWithPicker(blob, filename, description, acceptTypes, successMsg) {
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{ description: description, accept: acceptTypes }]
+        });
+        const w = await handle.createWritable();
+        await w.write(blob);
+        await w.close();
+        toast('✅ ' + successMsg + '（已保存到您选择的位置）');
+        return true;
+      } catch (err) {
+        if (err.name === 'AbortError') { toast('已取消保存'); return false; }
+        console.warn('showSaveFilePicker 失败，回退到普通下载：', err);
+      }
+    }
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      toast(isMobile
+        ? '✅ ' + successMsg + '，请在分享面板中选择“存储到文件”或“下载”'
+        : '✅ ' + successMsg + '（已保存到浏览器默认下载位置）');
+      return true;
+    } catch (e) {
+      console.error(e);
+      toast('保存失败：' + (e.message || '未知错误'));
+      return false;
+    }
+  }
+
+  async function downloadCSV(rows, filename, successMsg = '已导出 CSV') {
+    const csv = '\uFEFF' + rows.map(r => r.map(v => {
+      const s = String(v == null ? '' : v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    return saveBlobWithPicker(blob, filename, 'CSV 文件', { 'text/csv': ['.csv'] }, successMsg);
+  }
+
+  async function downloadXLSX(wb, filename, successMsg = '已导出 Excel') {
+    const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    return saveBlobWithPicker(blob, filename, 'Excel 文件',
+      { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }, successMsg);
+  }
+
+  /* ==================== 品类配置 ==================== */
+  const CATS = {
+    liangcha: { label: '凉茶', icon: '🍵', unit: '剂', params: [{ key: 'mult', label: '计价倍数', def: 3, min: 1, step: 0.5, suffix: '倍' }] },
+    chabao: {
+      label: '凉茶茶包', icon: '🫖', unit: '份',
+      params: [
+        { key: 'packCount', label: '小包数', def: 10, min: 1, step: 1, suffix: '包' },
+        { key: 'mult', label: '计价倍数', def: 3, min: 1, step: 0.5, suffix: '倍' }
+      ]
+    },
+    huacha: { label: '花茶', icon: '🌸', unit: '剂', params: [{ key: 'mult', label: '计价倍数', def: 3, min: 1, step: 0.5, suffix: '倍' }] },
+    yaojiu: {
+      label: '药酒', icon: '🍶', unit: '瓶',
+      params: [
+        { key: 'wineMl', label: '基酒用量', def: 1000, min: 0, step: 10, suffix: 'ml' },
+        { key: 'winePrice', label: '基酒单价', def: 0.1, min: 0, step: 0.01, suffix: '元/ml' },
+        { key: 'auxCost', label: '辅料成本', def: 0, min: 0, step: 1, suffix: '元' },
+        { key: 'mult', label: '计价倍数', def: 3, min: 1, step: 0.5, suffix: '倍' }
+      ]
+    },
+    daican: {
+      label: '代餐', icon: '🥣', unit: '份',
+      params: [
+        { key: 'packCount', label: '小包数', def: 10, min: 1, step: 1, suffix: '包' },
+        { key: 'auxCost', label: '包装费', def: 5, min: 0, step: 0.5, suffix: '元' },
+        { key: 'mult', label: '计价倍数', def: 3, min: 1, step: 0.5, suffix: '倍' }
+      ]
+    },
+    yaoshan: { label: '药膳', icon: '🍲', unit: '份', params: [{ key: 'mult', label: '计价倍数', def: 3, min: 1, step: 0.5, suffix: '倍' }] },
+    gaofang: {
+      label: '膏方', icon: '🍯', unit: '份',
+      params: [
+        { key: 'bottles', label: '出膏瓶数', def: 1, min: 1, step: 1, suffix: '瓶' },
+        { key: 'auxCost', label: '辅料成本', def: 0, min: 0, step: 1, suffix: '元' },
+        { key: 'mult', label: '计价倍数', def: 3, min: 1, step: 0.5, suffix: '倍' }
+      ]
+    }
+  };
+
+  /* ==================== 默认数据 ==================== */
+  const SAMPLE_HERBS = [
+    { name: '黄芪',   origin: '甘肃·统货',  batch: 'HQ20250601', qty: 50, unit: 'kg', price: 28.5, date: '2025-06-01', handler: '张药师', remark: '无硫' },
+    { name: '当归',   origin: '岷县·特级',  batch: 'DG20250603', qty: 20, unit: 'kg', price: 68,   date: '2025-06-03', handler: '李主任', remark: '头片' },
+    { name: '枸杞',   origin: '宁夏·中宁',  batch: 'GQ20250605', qty: 30, unit: 'kg', price: 52,   date: '2025-06-05', handler: '张药师', remark: '' },
+    { name: '甘草',   origin: '内蒙古',     batch: 'GC20250602', qty: 40, unit: 'kg', price: 26,   date: '2025-06-02', handler: '张药师', remark: '' },
+    { name: '白术',   origin: '浙江',       batch: 'BZ20250604', qty: 25, unit: 'kg', price: 45,   date: '2025-06-04', handler: '王助理', remark: '' },
+    { name: '茯苓',   origin: '云南',       batch: 'FL20250606', qty: 35, unit: 'kg', price: 38,   date: '2025-06-06', handler: '王助理', remark: '' },
+    { name: '陈皮',   origin: '新会',       batch: 'CP20250607', qty: 18, unit: 'kg', price: 60,   date: '2025-06-07', handler: '李主任', remark: '' },
+    { name: '金银花', origin: '山东',       batch: 'JYH20250608', qty: 12, unit: 'kg', price: 120, date: '2025-06-08', handler: '张药师', remark: '' },
+    { name: '菊花',   origin: '安徽·亳州',  batch: 'JH20250609', qty: 15, unit: 'kg', price: 80,  date: '2025-06-09', handler: '张药师', remark: '胎菊' },
+    { name: '红枣',   origin: '新疆·若羌',  batch: 'HZ20250610', qty: 20, unit: 'kg', price: 30,  date: '2025-06-10', handler: '王助理', remark: '' },
+    { name: '山药',   origin: '河南·焦作',  batch: 'SY20250611', qty: 25, unit: 'kg', price: 40,  date: '2025-06-11', handler: '王助理', remark: '铁棍' },
+    { name: '薏米',   origin: '贵州·兴仁',  batch: 'YM20250612', qty: 30, unit: 'kg', price: 20,  date: '2025-06-12', handler: '张药师', remark: '' },
+    { name: '芡实',   origin: '湖南·岳阳',  batch: 'QS20250613', qty: 15, unit: 'kg', price: 50,  date: '2025-06-13', handler: '王助理', remark: '' },
+    { name: '阿胶',   origin: '山东·东阿',  batch: 'EJ20250614', qty: 3,  unit: 'kg', price: 1800,date: '2025-06-14', handler: '李主任', remark: '福牌' },
+    { name: '桂圆',   origin: '福建·莆田',  batch: 'GY20250615', qty: 10, unit: 'kg', price: 55,  date: '2025-06-15', handler: '张药师', remark: '' },
+    { name: '罗汉果', origin: '广西·桂林',  batch: 'LHG20250616',qty: 8,  unit: 'kg', price: 90,  date: '2025-06-16', handler: '王助理', remark: '' }
+  ];
+
+  const DEFAULT_RECIPES = {
+    liangcha: { items: [{ name: '菊花', dose: 10 }, { name: '金银花', dose: 10 }, { name: '甘草', dose: 5 }, { name: '枸杞', dose: 10 }, { name: '陈皮', dose: 6 }], params: { mult: 3 } },
+    chabao: { items: [{ name: '金银花', dose: 5 }, { name: '菊花', dose: 5 }, { name: '甘草', dose: 3 }, { name: '枸杞', dose: 5 }], params: { packCount: 10, mult: 3 } },
+    huacha: { items: [{ name: '菊花', dose: 5 }, { name: '枸杞', dose: 5 }, { name: '红枣', dose: 10 }], params: { mult: 3 } },
+    yaojiu: { items: [{ name: '当归', dose: 15 }, { name: '枸杞', dose: 20 }, { name: '黄芪', dose: 15 }], params: { wineMl: 1000, winePrice: 0.1, auxCost: 0, mult: 3 } },
+    daican: { items: [{ name: '茯苓', dose: 20 }, { name: '山药', dose: 30 }, { name: '薏米', dose: 30 }, { name: '芡实', dose: 20 }], params: { packCount: 10, auxCost: 5, mult: 3 } },
+    yaoshan: { items: [{ name: '黄芪', dose: 20 }, { name: '当归', dose: 10 }, { name: '红枣', dose: 20 }], params: { mult: 3 } },
+    gaofang: { items: [{ name: '黄芪', dose: 30 }, { name: '当归', dose: 20 }, { name: '枸杞', dose: 20 }, { name: '红枣', dose: 30 }], params: { bottles: 2, auxCost: 20, mult: 3 } }
+  };
+
+  function defaultState() {
+    const recipes = {};
+    Object.keys(CATS).forEach(k => {
+      recipes[k] = { items: DEFAULT_RECIPES[k].items.map(it => Object.assign({}, it)), params: Object.assign({}, DEFAULT_RECIPES[k].params) };
+    });
+    return {
+      herbs: SAMPLE_HERBS.map(h => Object.assign({ id: uid() }, h)),
+      recipes,
+      order: { customer: '', phone: '', address: '', date: todayStr(), note: '', items: [] },
+      history: []
+    };
+  }
+
+  /* ==================== 状态持久化 ==================== */
+  const LS_KEY = 'tcm_jiuwu_v4';
+  let state;
+
+  function load() {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { p = null; }
+    state = defaultState();
+    if (p && typeof p === 'object') {
+      if (Array.isArray(p.herbs)) state.herbs = p.herbs;
+      if (Array.isArray(p.history)) state.history = p.history;
+      if (p.recipes && typeof p.recipes === 'object') {
+        Object.keys(CATS).forEach(k => {
+          if (p.recipes[k]) {
+            if (Array.isArray(p.recipes[k].items)) state.recipes[k].items = p.recipes[k].items;
+            if (p.recipes[k].params) state.recipes[k].params = Object.assign({}, state.recipes[k].params, p.recipes[k].params);
+          }
+        });
+      }
+      if (p.order) {
+        state.order = Object.assign(defaultState().order, p.order);
+        if (!Array.isArray(state.order.items)) state.order.items = [];
+      }
+    }
+    state.herbs.forEach(h => { if (!h.id) h.id = uid(); });
+    state.order.items.forEach(it => {
+      if (!it.id) it.id = uid();
+      if (!Array.isArray(it.herbUsage)) it.herbUsage = [];
+      if (typeof it.stockDeducted !== 'boolean') it.stockDeducted = false;
+    });
+    state.history.forEach(h => { if (!h.id) h.id = uid(); });
+    Object.keys(CATS).forEach(k => { if (!state.recipes[k].items.length) state.recipes[k].items = [{ name: '', dose: '' }]; });
+  }
+
+  let saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }, 250);
+  }
+  function saveNow() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+
+  /* ==================== 滚动条同步 ==================== */
+  const scrollUpdates = [];
+  function registerScrollBox(box) {
+    if (!box || box.dataset.inited) return;
+    box.dataset.inited = '1';
+    const top = box.querySelector('.scroll-top');
+    const topInner = box.querySelector('.scroll-top-inner');
+    const wrap = box.querySelector('.table-wrap');
+    if (!top || !wrap || !topInner) return;
+
+    let syncing = false;
+    const update = () => {
+      const table = wrap.querySelector('table');
+      if (!table) return;
+      const tableW = table.scrollWidth;
+      const wrapW = wrap.clientWidth;
+      topInner.style.width = Math.max(tableW, wrapW) + 'px';
+      const need = tableW > wrapW + 2;
+      top.classList.toggle('visible', need);
+      if (!need) { wrap.scrollLeft = 0; top.scrollLeft = 0; }
+      else { top.scrollLeft = wrap.scrollLeft; }
+    };
+    top.addEventListener('scroll', () => {
+      if (syncing) return; syncing = true;
+      wrap.scrollLeft = top.scrollLeft;
+      requestAnimationFrame(() => { syncing = false; });
+    }, { passive: true });
+    wrap.addEventListener('scroll', () => {
+      if (syncing) return; syncing = true;
+      top.scrollLeft = wrap.scrollLeft;
+      requestAnimationFrame(() => { syncing = false; });
+    }, { passive: true });
+    window.addEventListener('resize', update);
+    scrollUpdates.push(update);
+    update();
+  }
+  function initScrollBoxes() { $$('[data-scroll-box]').forEach(registerScrollBox); }
+  function refreshScrollTops() { requestAnimationFrame(() => scrollUpdates.forEach(fn => fn())); }
+
+  /* ==================== 药材价格查询 ==================== */
+  function getHerbPrice(name) {
+    if (!name) return null;
+    const key = String(name).trim();
+    if (!key) return null;
+    for (let i = state.herbs.length - 1; i >= 0; i--) {
+      const h = state.herbs[i];
+      if (String(h.name || '').trim() === key) {
+        const p = parseFloat(h.price);
+        return isNaN(p) ? null : p;
+      }
+    }
+    return null;
+  }
+
+  function getHerbLatest(name) {
+    if (!name) return null;
+    const key = String(name).trim();
+    if (!key) return null;
+    for (let i = state.herbs.length - 1; i >= 0; i--) {
+      const h = state.herbs[i];
+      if (String(h.name || '').trim() === key) return h;
+    }
+    return null;
+  }
+
+  function updateDatalist() {
+    const names = [...new Set(state.herbs.map(h => String(h.name || '').trim()).filter(Boolean))];
+    $('#herbList').innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join('');
+  }
+
+  function updateHerbStats() {
+    const names = new Set(state.herbs.map(h => String(h.name || '').trim()).filter(Boolean));
+    const totalValue = state.herbs.reduce((s, h) => s + num(h.qty) * num(h.price), 0);
+    $('#herbStats').innerHTML = `
+      <span>药材品种：<b>${names.size}</b> 种</span>
+      <span>流水记录：<b>${state.herbs.length}</b> 条</span>
+      <span>库存总值：<b>¥${fmt(totalValue)}</b></span>
+    `;
+  }
+
+  const UNIT_OPTIONS = ['kg', '斤', 'g', '件', '包', '瓶', '袋', '盒'];
+  const WEIGHT_UNITS = { 'kg': 1000, 'g': 1, '斤': 500 };
+
+  function renderHerbTable() {
+    const tb = $('#herbBody');
+    if (!state.herbs.length) {
+      tb.innerHTML = `<tr class="empty"><td colspan="12">入库流水为空，点击「＋ 新增」「📥 导入」或「示例」开始</td></tr>`;
+      updateHerbStats();
+      refreshScrollTops();
+      return;
+    }
+    tb.innerHTML = state.herbs.map((h, i) => {
+      const unit = h.unit && UNIT_OPTIONS.includes(h.unit) ? h.unit : 'kg';
+      return `
+      <tr>
+        <td class="idx">${i + 1}</td>
+        <td><input data-id="${h.id}" data-f="name" list="herbList" value="${esc(h.name)}" placeholder="如：黄芪"></td>
+        <td><input type="number" step="0.01" data-id="${h.id}" data-f="qty" value="${h.qty === '' || h.qty == null ? '' : h.qty}"></td>
+        <td>
+          <select data-id="${h.id}" data-f="unit">
+            ${UNIT_OPTIONS.map(u => `<option value="${u}" ${unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+          </select>
+        </td>
+        <td><input type="number" min="0" step="0.01" data-id="${h.id}" data-f="price" value="${h.price === '' || h.price == null ? '' : h.price}"></td>
+        <td class="amt">${fmt(num(h.qty) * num(h.price))}</td>
+        <td><input type="date" data-id="${h.id}" data-f="date" value="${esc(h.date)}"></td>
+        <td><input data-id="${h.id}" data-f="origin" value="${esc(h.origin)}" placeholder="产地/规格"></td>
+        <td><input data-id="${h.id}" data-f="batch" value="${esc(h.batch)}" placeholder="批号"></td>
+        <td><input data-id="${h.id}" data-f="handler" value="${esc(h.handler)}" placeholder="经手人"></td>
+        <td><input data-id="${h.id}" data-f="remark" value="${esc(h.remark)}" placeholder="备注"></td>
+        <td><button class="icon-btn" data-delherb="${h.id}" title="删除">✕</button></td>
+      </tr>`;
+    }).join('');
+    updateHerbStats();
+    refreshScrollTops();
+  }
+
+  /* ==================== 库存汇总 ==================== */
+  function buildInventoryMap() {
+    const map = new Map();
+    state.herbs.forEach(h => {
+      const key = String(h.name || '').trim();
+      if (!key) return;
+      if (!map.has(key)) map.set(key, { name: key, last: null, totalQty: 0, totalValue: 0 });
+      const rec = map.get(key);
+      rec.last = h;
+      rec.totalQty += num(h.qty);
+      rec.totalValue += num(h.qty) * num(h.price);
+    });
+    return map;
+  }
+
+  function renderInventory() {
+    const tb = $('#inventoryBody');
+    const map = buildInventoryMap();
+    const list = [...map.values()];
+    if (!list.length) {
+      tb.innerHTML = `<tr class="empty"><td colspan="8">暂无库存，请先到「入库登记」添加入库记录</td></tr>`;
+      $('#inventoryStats').innerHTML = '';
+      refreshScrollTops();
+      return;
+    }
+    tb.innerHTML = list.map((r, i) => {
+      const last = r.last || {};
+      const unit = last.unit || 'kg';
+      const priceVal = last.price === '' || last.price == null ? '' : last.price;
+      return `
+        <tr>
+          <td class="idx">${i + 1}</td>
+          <td class="name-cell">${esc(r.name)}</td>
+          <td><input data-inv-name="${esc(r.name)}" data-inv-f="origin" value="${esc(last.origin || '')}" placeholder="规格"></td>
+          <td><input type="number" min="0" step="0.01" data-inv-name="${esc(r.name)}" data-inv-f="price" value="${priceVal}" placeholder="0"></td>
+          <td><input type="number" step="0.01" data-inv-name="${esc(r.name)}" data-inv-f="qty" value="${fmt(r.totalQty)}"></td>
+          <td style="color:#7d8f73;font-size:.74rem">${esc(unit)}</td>
+          <td style="font-size:.74rem;color:#5f7058">${esc(last.date || '—')}</td>
+          <td class="amt inv-value" data-inv-name="${esc(r.name)}">¥${fmt(r.totalValue)}</td>
+        </tr>`;
+    }).join('');
+    $('#inventoryStats').innerHTML = `
+      <span>库存品种：<b>${list.length}</b> 种</span>
+      <span>库存总值：<b>¥${fmt(list.reduce((s, r) => s + r.totalValue, 0))}</b></span>
+      <span style="color:#95a68b;font-size:.74rem">可直接编辑规格、单价；修改「总入库量」会生成盘点调整记录</span>
+    `;
+    refreshScrollTops();
+  }
+
+  function refreshInventoryValue(name) {
+    const recs = state.herbs.filter(h => String(h.name || '').trim() === name);
+    const total = recs.reduce((s, h) => s + num(h.qty) * num(h.price), 0);
+    $$('.inv-value').forEach(cell => {
+      if (cell.dataset.invName === name) cell.textContent = '¥' + fmt(total);
+    });
+  }
+
+  function handleInventoryEdit(name, field, value) {
+    const recs = state.herbs.filter(h => String(h.name || '').trim() === name);
+    if (!recs.length) return;
+    const last = recs[recs.length - 1];
+    if (field === 'price') last.price = value === '' ? '' : parseFloat(value);
+    else if (field === 'origin') last.origin = value;
+    refreshInventoryValue(name);
+    updateRecipeResult(currentCat);
+    scheduleSave();
+  }
+
+  function handleInventoryQty(name, newQty) {
+    const recs = state.herbs.filter(h => String(h.name || '').trim() === name);
+    if (!recs.length) return;
+    const last = recs[recs.length - 1];
+    const current = recs.reduce((s, h) => s + num(h.qty), 0);
+    const target = num(newQty);
+    const diff = round2(target - current);
+    if (Math.abs(diff) < 0.001) return;
+
+    state.herbs.push({
+      id: uid(), name: name, origin: last.origin || '', batch: '盘点调整',
+      qty: diff, unit: last.unit || 'kg',
+      price: last.price === '' || last.price == null ? '' : last.price,
+      date: todayStr(), handler: '系统', remark: '库存盘点调整'
+    });
+    renderHerbTable(); renderInventory(); updateDatalist(); updateRecipeResult(currentCat);
+    scheduleSave();
+    toast('已生成盘点调整记录（' + (diff > 0 ? '+' : '') + fmt(diff) + ' ' + (last.unit || 'kg') + '）');
+  }
+
+  /* ==================== CSV 解析 ==================== */
+  function parseCSV(text) {
+    text = String(text || '').replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [], field = '', inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === ',') { row.push(field); field = ''; }
+        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+        else if (c === '\r') { }
+        else field += c;
+      }
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(r => r.some(c => String(c).trim() !== ''));
+  }
+
+  function readFileAsText(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const buf = reader.result;
+        let text = '';
+        try { text = new TextDecoder('utf-8', { fatal: false }).decode(buf); } catch (e) { text = ''; }
+        if (!text || text.includes('\uFFFD')) {
+          try { text = new TextDecoder('gbk').decode(buf); } catch (e) { }
+        }
+        resolve(text);
+      };
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  let xlsxLoadPromise = null;
+  function ensureXLSX() {
+    if (typeof XLSX !== 'undefined') return Promise.resolve(true);
+    if (xlsxLoadPromise) return xlsxLoadPromise;
+    xlsxLoadPromise = new Promise((resolve) => {
+      const existing = document.querySelector('script[data-xlsx-loader="1"]');
+      if (existing) {
+        const done = () => resolve(typeof XLSX !== 'undefined');
+        existing.addEventListener('load', done);
+        existing.addEventListener('error', () => resolve(false));
+        setTimeout(() => { if (typeof XLSX !== 'undefined') resolve(true); }, 800);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      s.setAttribute('data-xlsx-loader', '1');
+      s.onload = () => resolve(typeof XLSX !== 'undefined');
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+    return xlsxLoadPromise;
+  }
+
+  async function readXlsxFile(file) {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+    if (!wb.SheetNames || !wb.SheetNames.length) throw new Error('工作簿中没有工作表');
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '', dateNF: 'yyyy-mm-dd' });
+    return aoa.map(r => (Array.isArray(r) ? r.map(c => c == null ? '' : String(c)) : []));
+  }
+
+  const HEADER_MAP = {
+    '药材名称': 'name', '名称': 'name', '药材': 'name', '品名': 'name',
+    '入库数量': 'qty', '数量': 'qty',
+    '单位': 'unit',
+    '单价(元/kg)': 'price', '单价（元/kg）': 'price', '单价': 'price',
+    '入库日期': 'date', '日期': 'date',
+    '产地/规格': 'origin', '产地': 'origin', '规格': 'origin',
+    '批号': 'batch',
+    '经手人': 'handler',
+    '备注': 'remark'
+  };
+
+  function normalizeDate(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return todayStr();
+    let m = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+    if (/^\d{8}$/.test(s)) return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8);
+    m = s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日?$/);
+    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+    return todayStr();
+  }
+
+  async function importHerbFile(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    let rows = [];
+
+    try {
+      if (ext === 'xlsx' || ext === 'xls') {
+        const ok = await ensureXLSX();
+        if (!ok) { toast('Excel 解析库加载失败，请检查网络后重试，或改用 CSV 导入'); return; }
+        rows = await readXlsxFile(file);
+      } else {
+        const text = await readFileAsText(file);
+        if (!text.trim()) { toast('文件为空'); return; }
+        rows = parseCSV(text);
+      }
+    } catch (err) {
+      console.error(err);
+      toast('文件读取或解析失败：' + (err.message || '未知错误'));
+      return;
+    }
+
+    if (!rows || !rows.length) { toast('未解析到内容'); return; }
+
+    let headerRow = null, startIdx = 0;
+    const knownKeys = ['药材名称', '名称', '药材', '品名', '入库数量', '数量', '单价', '单位'];
+    for (let i = 0; i < Math.min(rows.length, 8); i++) {
+      const cells = rows[i].map(c => String(c).trim());
+      if (cells.some(c => knownKeys.includes(c))) {
+        headerRow = cells;
+        startIdx = i + 1;
+        break;
+      }
+    }
+
+    const idx = {};
+    if (headerRow) {
+      headerRow.forEach((h, i) => {
+        const key = HEADER_MAP[h.replace(/\s/g, '')] || HEADER_MAP[h];
+        if (key && idx[key] == null) idx[key] = i;
+      });
+    } else {
+      idx.name = 0; idx.qty = 1; idx.unit = 2; idx.price = 3; idx.date = 4;
+      idx.origin = 5; idx.batch = 6; idx.handler = 7; idx.remark = 8;
+    }
+
+    if (idx.name == null) { toast('未找到「药材名称」列，请检查表头或使用模板'); return; }
+
+    const get = (r, k) => (idx[k] != null && r[idx[k]] != null) ? String(r[idx[k]]).trim() : '';
+    const cleanNum = s => String(s || '').replace(/[^\d.\-]/g, '');
+
+    let added = 0;
+    for (let i = startIdx; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || !r.length) continue;
+      const name = get(r, 'name');
+      if (!name) continue;
+
+      const qtyRaw = cleanNum(get(r, 'qty'));
+      const priceRaw = cleanNum(get(r, 'price'));
+      const qty = qtyRaw === '' ? '' : parseFloat(qtyRaw);
+      const price = priceRaw === '' ? '' : parseFloat(priceRaw);
+
+      if ((qty === '' || isNaN(qty)) && (price === '' || isNaN(price))) continue;
+
+      const unitRaw = get(r, 'unit') || 'kg';
+      const unit = UNIT_OPTIONS.includes(unitRaw) ? unitRaw : 'kg';
+
+      state.herbs.push({
+        id: uid(), name: name, qty: isNaN(qty) ? '' : qty, unit: unit,
+        price: isNaN(price) ? '' : price, date: normalizeDate(get(r, 'date')),
+        origin: get(r, 'origin'), batch: get(r, 'batch'),
+        handler: get(r, 'handler'), remark: get(r, 'remark')
+      });
+      added++;
+    }
+
+    if (!added) { toast('未识别到有效数据，请检查文件格式'); return; }
+
+    renderHerbTable();
+    renderInventory();
+    updateDatalist();
+    updateRecipeResult(currentCat);
+    saveNow();
+    toast('✅ 成功导入 ' + added + ' 条入库记录');
+  }
+
+  async function downloadHerbTemplate() {
+    const rows = [
+      ['药材名称', '入库数量', '单位', '单价(元/kg)', '入库日期', '产地/规格', '批号', '经手人', '备注'],
+      ['黄芪', '50', 'kg', '28.5', '2025-06-01', '甘肃·统货', 'HQ20250601', '张药师', '无硫'],
+      ['当归', '20', 'kg', '68', '2025-06-03', '岷县·特级', 'DG20250603', '李主任', '头片'],
+      ['枸杞', '30', 'kg', '52', '2025-06-05', '宁夏·中宁', 'GQ20250605', '张药师', '']
+    ];
+    const ok = await ensureXLSX();
+    if (ok) {
+      try {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 8 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 20 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '入库导入');
+        await downloadXLSX(wb, '九午食养_入库导入模板.xlsx', 'Excel 模板已导出');
+        return;
+      } catch (e) { console.warn('生成 Excel 模板失败，回退 CSV', e); }
+    }
+    await downloadCSV(rows, '九午食养_入库导入模板.csv', 'CSV 模板已导出');
+  }
+
+  async function exportInventoryCSV() {
+    const map = buildInventoryMap();
+    const list = [...map.values()];
+    if (!list.length) { toast('库存为空，无内容可导出'); return; }
+    const rows = [['序号', '药材名称', '规格', '当前单价(元/kg)', '总入库量', '单位', '最新入库日期', '库存总值']];
+    list.forEach((r, i) => {
+      const last = r.last || {};
+      rows.push([i + 1, r.name, last.origin || '', last.price != null ? last.price : '', r.totalQty, last.unit || 'kg', last.date || '', fmt(r.totalValue)]);
+    });
+    await downloadCSV(rows, '九午食养_药材库存_' + todayStr() + '.csv', '库存已导出');
+  }
+
+  async function exportHerbsCSV() {
+    if (!state.herbs.length) { toast('流水为空，无内容可导出'); return; }
+    const rows = [['序号', '药材名称', '入库数量', '单位', '单价(元/kg)', '金额(元)', '入库日期', '产地/规格', '批号', '经手人', '备注']];
+    state.herbs.forEach((h, i) => rows.push([i + 1, h.name || '', h.qty || '', h.unit || '', h.price || '', fmt(num(h.qty) * num(h.price)), h.date || '', h.origin || '', h.batch || '', h.handler || '', h.remark || '']));
+    await downloadCSV(rows, '九午食养_入库流水_' + todayStr() + '.csv', '入库流水已导出');
+  }
+
+  /* ==================== 文字识别解析 ==================== */
+  const OCR_BLACKLIST = new Set([
+    '用法','每日','一天','一次','共','天','次','包','袋','瓶','盒','帖','剂','份','克','千克',
+    '以上','如下','处方','组成','药方','备注','注意','忌','服','水','煎','泡','冲','温','热',
+    '冷','饭','后','前','早晚','分','两','三','四','五','六','七','八','九','十','一','二',
+    '毫升','小时','分钟','每次','每剂','每包','每瓶','若干','适量','左右','多少','什么','怎么'
+  ]);
+
+  function parseRecipeText(text) {
+    const results = [];
+    if (!text || !text.trim()) return results;
+
+    let s = text
+      .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[：:]/g, ' ')
+      .replace(/[，,、；;／\/|]/g, ' ')
+      .replace(/[（(]/g, ' ').replace(/[）)]/g, ' ')
+      .replace(/\r/g, '\n');
+
+    const lines = s.split('\n');
+    const namePat = '([\\u4e00-\\u9fa5]{2,8})';
+    const numPat = '(\\d+(?:\\.\\d+)?)';
+    const unitPat = '(kg|KG|Kg|g|G|克|千克|公斤)?';
+
+    const seen = new Set();
+    const add = (name, val, unit) => {
+      if (!name || isNaN(val) || val <= 0) return;
+      const n = name.trim();
+      if (!n || OCR_BLACKLIST.has(n)) return;
+      if (n.length < 2) return;
+
+      let grams = val;
+      const u = (unit || 'g').toLowerCase();
+      if (u === 'kg' || u === '千克' || u === '公斤') grams = val * 1000;
+
+      const key = n + '|' + grams;
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      let matched = null;
+      const exact = state.herbs.find(h => String(h.name || '').trim() === n);
+      if (exact) matched = exact;
+      else {
+        const contains = state.herbs.filter(h => {
+          const hn = String(h.name || '').trim();
+          return hn && (hn.includes(n) || n.includes(hn));
+        });
+        if (contains.length) matched = contains[contains.length - 1];
+      }
+      const price = matched ? parseFloat(matched.price) : null;
+
+      results.push({
+        name: n, grams: round2(grams),
+        price: isNaN(price) ? null : price,
+        matched: !!matched, matchedName: matched ? matched.name : '', raw: ''
+      });
+    };
+
+    lines.forEach(line => {
+      if (!line.trim()) return;
+      const namesInLine = new Set();
+      const reA = new RegExp(namePat + '\\s*' + numPat + '\\s*' + unitPat, 'g');
+      let m;
+      while ((m = reA.exec(line)) !== null) {
+        const name = m[1], val = parseFloat(m[2]), unit = m[3];
+        if (name && !OCR_BLACKLIST.has(name)) { add(name, val, unit); namesInLine.add(name); }
+      }
+      const reB = new RegExp(numPat + '\\s*' + unitPat + '\\s*' + namePat, 'g');
+      while ((m = reB.exec(line)) !== null) {
+        const val = parseFloat(m[1]), unit = m[2], name = m[3];
+        if (!name || OCR_BLACKLIST.has(name) || namesInLine.has(name)) continue;
+        add(name, val, unit);
+      }
+    });
+
+    return results;
+  }
+
+  let ocrParsed = [];
+  let ocrSourceCat = 'liangcha';
+
+  function openOcrModal(catKey) {
+    ocrSourceCat = catKey;
+    ocrParsed = [];
+    const textEl = $('#ocrText');
+    if (textEl) textEl.value = '';
+    renderOcrPreview();
+    const impBtn = $('[data-ocr-import]');
+    if (impBtn) impBtn.textContent = '导入到「' + CATS[catKey].label + '」';
+    $('#ocrModal').classList.add('show');
+    setTimeout(() => { if (textEl) textEl.focus(); }, 120);
+  }
+
+  function closeOcrModal() { $('#ocrModal').classList.remove('show'); }
+
+  function renderOcrPreview() {
+    const box = $('#ocrPreview');
+    if (!ocrParsed.length) {
+      box.innerHTML = '<div style="padding:1.2rem;text-align:center;color:#a8b5a0;font-size:.8rem">粘贴文字后点击「识别解析」</div>';
+      $('#ocrSummary').textContent = '尚未识别';
+      $('[data-ocr-import]').disabled = true;
+      return;
+    }
+    const rows = ocrParsed.map((r, i) => `
+      <tr data-ocr-idx="${i}">
+        <td><input type="checkbox" data-ocr-check ${r.checked ? 'checked' : ''}></td>
+        <td><input type="text" data-ocr-name value="${esc(r.name)}"></td>
+        <td><input type="number" step="0.1" min="0" data-ocr-grams value="${r.grams}"></td>
+        <td>${r.price != null ? fmt(r.price) : '—'}</td>
+        <td>${r.matched ? '<span class="ocr-status-ok">✓ 已匹配</span>' : '<span class="ocr-status-warn">⚠ 未入库</span>'}</td>
+      </tr>`).join('');
+    box.innerHTML = `<table>
+      <thead><tr>
+        <th style="width:36px"><input type="checkbox" data-ocr-check-all checked></th>
+        <th>药材名</th><th style="width:90px">用量(g)</th>
+        <th style="width:76px">单价</th><th style="width:96px">状态</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+    const okCount = ocrParsed.filter(r => r.checked).length;
+    $('#ocrSummary').textContent = `识别到 ${ocrParsed.length} 味，已勾选 ${okCount} 味`;
+    $('[data-ocr-import]').disabled = okCount === 0;
+  }
+
+  async function importOcrToRecipe() {
+    const items = ocrParsed.filter(r => r.checked)
+      .map(r => ({ name: String(r.name).trim(), dose: num(r.grams) }))
+      .filter(it => it.name && it.dose > 0);
+    if (!items.length) { toast('请至少勾选一味有效药材'); return; }
+
+    const cat = state.recipes[ocrSourceCat];
+    const hasExisting = cat.items.some(it => it.name && String(it.name).trim());
+    let mode = 'replace';
+    if (hasExisting) {
+      const ok = await showConfirm(
+        '当前配方已有药材组成。<br>点击「确定」<b>覆盖</b>现有组成；<br>点击「取消」则<b>追加合并</b>（同名药材用量相加）。',
+        '配方合并方式'
+      );
+      if (!ok) mode = 'append';
+    }
+
+    if (mode === 'replace') {
+      cat.items = items;
+    } else {
+      const map = new Map();
+      cat.items.forEach(it => {
+        const n = String(it.name || '').trim();
+        if (!n) return;
+        map.set(n, (map.get(n) || 0) + num(it.dose));
+      });
+      items.forEach(it => { map.set(it.name, (map.get(it.name) || 0) + it.dose); });
+      cat.items = [...map.entries()].map(([name, dose]) => ({ name, dose: round2(dose) }));
+    }
+
+    renderRecipe(ocrSourceCat);
+    scheduleSave();
+    closeOcrModal();
+    toast('已导入 ' + items.length + ' 味药材到「' + CATS[ocrSourceCat].label + '」');
+  }
+
+  /* ==================== 配方计算 ==================== */
+  let currentCat = 'liangcha';
+
+  function calcRecipe(catKey) {
+    const r = state.recipes[catKey];
+    const p = r.params;
+    let cost = 0;
+    r.items.forEach(it => {
+      const price = getHerbPrice(it.name);
+      const dose = num(it.dose);
+      if (price != null && dose > 0) cost += dose * price / 1000;
+    });
+    cost = round2(cost);
+
+    switch (catKey) {
+      case 'liangcha':
+      case 'huacha':
+      case 'yaoshan': {
+        const mult = num(p.mult) || 0;
+        return { cost, mult, total: cost > 0 && mult > 0 ? Math.ceil(cost * mult) : 0 };
+      }
+      case 'chabao': {
+        const n = num(p.packCount) || 1;
+        const mult = num(p.mult) || 0;
+        const total = cost > 0 && mult > 0 ? Math.ceil(cost * mult) : 0;
+        return { cost, n, mult, total, perPack: total / n, perCost: cost / n };
+      }
+      case 'yaojiu': {
+        const wineMl = num(p.wineMl) || 0;
+        const winePrice = num(p.winePrice) || 0;
+        const aux = num(p.auxCost) || 0;
+        const mult = num(p.mult) || 0;
+        const wineCost = round2(wineMl * winePrice);
+        const totalCost = round2(cost + wineCost + aux);
+        const totalPrice = totalCost > 0 && mult > 0 ? Math.ceil(totalCost * mult) : 0;
+        const bottleSize = 150;
+        const bottles = wineMl > 0 ? Math.ceil(wineMl / bottleSize) : 0;
+        return { cost, wineCost, aux, totalCost, mult, totalPrice, bottles, bottleSize, perBottle: bottles > 0 ? round2(totalPrice / bottles) : 0 };
+      }
+      case 'daican': {
+        const n = num(p.packCount) || 1;
+        const aux = num(p.auxCost) || 0;
+        const mult = num(p.mult) || 0;
+        const total = cost * mult + aux;
+        return { cost, n, aux, mult, total, perPack: total / n };
+      }
+      case 'gaofang': {
+        const bottles = num(p.bottles) || 0;
+        const aux = num(p.auxCost) || 0;
+        const mult = num(p.mult) || 0;
+        const totalCost = round2(cost + aux);
+        const totalPrice = totalCost > 0 && mult > 0 ? Math.ceil(totalCost * mult) : 0;
+        const perBottle = bottles > 0 ? round2(totalPrice / bottles) : 0;
+        return { cost, bottles, aux, totalCost, mult, totalPrice, perBottle };
+      }
+    }
+    return { cost };
+  }
+
+  function resultHTML(catKey, res) {
+    let html = '';
+    switch (catKey) {
+      case 'liangcha':
+      case 'huacha':
+      case 'yaoshan':
+        html = `<div class="item">药材成本 <b>¥${fmt(res.cost)}</b></div><div class="item">倍数 <b>${res.mult}</b></div><div class="item total">应收 <b>¥${res.total}</b></div>`;
+        break;
+      case 'chabao':
+        html = `<div class="item">整份成本 <b>¥${fmt(res.cost)}</b></div><div class="item">小包数 <b>${res.n}</b></div><div class="item">倍数 <b>${res.mult}</b></div><div class="item total">总售价 <b>¥${res.total}</b></div><div class="item">每包约 <b>¥${fmt(res.perPack)}</b></div><div class="item">每包成本 <b>¥${fmt(res.perCost)}</b></div>`;
+        break;
+      case 'yaojiu':
+        html = `<div class="item">药材 <b>¥${fmt(res.cost)}</b></div><div class="item">基酒 <b>¥${fmt(res.wineCost)}</b></div><div class="item">辅料 <b>¥${fmt(res.aux)}</b></div><div class="item">总成本 <b>¥${fmt(res.totalCost)}</b></div><div class="item">倍数 <b>${res.mult}</b></div><div class="item total">总售价 <b>¥${res.totalPrice}</b></div><div class="item">分 <b>${res.bottles}</b> 瓶（${res.bottleSize}ml/瓶）</div><div class="item">单瓶约 <b>¥${fmt(res.perBottle)}</b></div>`;
+        break;
+      case 'daican':
+        html = `<div class="item">整份成本 <b>¥${fmt(res.cost)}</b></div><div class="item">小包数 <b>${res.n}</b></div><div class="item">包装费 <b>¥${fmt(res.aux)}</b></div><div class="item">倍数 <b>${res.mult}</b></div><div class="item total">总售价 <b>¥${fmt(res.total)}</b></div><div class="item">每包约 <b>¥${fmt(res.perPack)}</b></div>`;
+        break;
+      case 'gaofang':
+        html = `<div class="item">药材成本 <b>¥${fmt(res.cost)}</b></div><div class="item">辅料 <b>¥${fmt(res.aux)}</b></div><div class="item">总成本 <b>¥${fmt(res.totalCost)}</b></div><div class="item">倍数 <b>${res.mult}</b></div><div class="item">出膏 <b>${res.bottles}</b> 瓶</div><div class="item total">总售价 <b>¥${fmt(res.totalPrice)}</b></div><div class="item">每瓶约 <b>¥${fmt(res.perBottle)}</b></div>`;
+        break;
+    }
+    html += `<button class="btn primary" data-import="${catKey}" style="margin-left:auto">→ 导入订单</button>`;
+    return html;
+  }
+
+  function renderRecipe(catKey) {
+    const cfg = CATS[catKey];
+    const r = state.recipes[catKey];
+    let html = `
+      <div class="card-head">
+        <h2>${cfg.icon} ${cfg.label} · 组成计价</h2>
+        <div class="head-actions">
+          <button class="btn" data-ocr>📷 批量识别</button>
+          <button class="btn primary" data-additem>＋ 加一味</button>
+          <button class="btn danger" data-clearrecipe>清空</button>
+        </div>
+      </div>
+      <div class="table-scroll-box" data-scroll-box>
+        <div class="scroll-top"><div class="scroll-top-inner"></div></div>
+        <div class="table-wrap">
+          <table class="grid" style="min-width:560px">
+            <thead><tr>
+              <th style="width:36px">#</th>
+              <th style="min-width:130px">药材名称</th>
+              <th style="width:96px">用量(g)</th>
+              <th style="width:96px">单价(元/kg)</th>
+              <th style="width:96px">小计</th>
+              <th style="width:44px"></th>
+            </tr></thead>
+            <tbody>`;
+
+    if (!r.items.length) {
+      html += `<tr class="empty"><td colspan="6">暂无组成，点击「＋ 加一味」或「📷 批量识别」开始</td></tr>`;
+    } else {
+      r.items.forEach((it, i) => {
+        const p = getHerbPrice(it.name);
+        const amt = p != null && num(it.dose) > 0 ? num(it.dose) * p / 1000 : null;
+        html += `<tr>
+          <td class="idx">${i + 1}</td>
+          <td><input list="herbList" data-rk="${catKey}" data-ri="${i}" data-f="name" value="${esc(it.name)}" placeholder="输入或选择药材"></td>
+          <td><input type="number" min="0" step="0.1" data-rk="${catKey}" data-ri="${i}" data-f="dose" value="${it.dose === '' || it.dose == null ? '' : it.dose}" placeholder="0"></td>
+          <td class="c-price">${p != null ? fmt(p) : '—'}</td>
+          <td class="c-amt">${amt != null ? fmt(amt) : '—'}</td>
+          <td><button class="icon-btn" data-delr="${catKey}" data-ri="${i}" title="删除">✕</button></td>
+        </tr>`;
+      });
+    }
+    html += `</tbody></table></div></div>`;
+
+    html += `<div class="calc-box" style="margin-top:10px;background:#f1f8ec">`;
+    cfg.params.forEach(p => {
+      const val = r.params[p.key] != null ? r.params[p.key] : p.def;
+      html += `<div class="item">${p.label}
+        <input type="number" data-rk="${catKey}" data-p="${p.key}" value="${val}" min="${p.min || 0}" step="${p.step || 1}"> ${p.suffix || ''}
+      </div>`;
+    });
+    html += `</div>`;
+    html += `<div class="calc-box" id="recipeResult-${catKey}" style="margin-top:10px">${resultHTML(catKey, calcRecipe(catKey))}</div>`;
+
+    $('#recipeArea').innerHTML = html;
+    registerScrollBox($('#recipeArea [data-scroll-box]'));
+    refreshScrollTops();
+  }
+
+  function updateRecipeResult(catKey) {
+    const el = document.getElementById('recipeResult-' + catKey);
+    if (el) el.innerHTML = resultHTML(catKey, calcRecipe(catKey));
+  }
+
+  function buildHerbUsage(catKey) {
+    const r = state.recipes[catKey];
+    const p = r.params;
+    const usage = [];
+    r.items.forEach(it => {
+      const name = it.name && String(it.name).trim();
+      const dose = num(it.dose);
+      if (!name || dose <= 0) return;
+      let totalDose = dose;
+      if (catKey === 'chabao' || catKey === 'daican') {
+        const n = num(p.packCount) || 1;
+        totalDose = dose * n;
+      }
+      usage.push({ name: name, dose: round2(totalDose) });
+    });
+    return usage;
+  }
+
+  function importRecipe(catKey) {
+    const r = state.recipes[catKey];
+    const res = calcRecipe(catKey);
+    const names = r.items.filter(it => it.name && num(it.dose) > 0).map(it => it.name);
+    const count = names.length;
+    if (!count) return toast('请先填写药材组成');
+
+    const herbUsage = buildHerbUsage(catKey);
+    let item;
+    switch (catKey) {
+      case 'liangcha':
+        if (!res.total) return toast('金额为 0，无法导入');
+        item = { name: '凉茶（' + count + '味）', detail: '组成：' + names.join('、'), qty: 1, unit: '剂', price: res.total, remark: '成本¥' + fmt(res.cost) + '×' + res.mult + '倍' };
+        break;
+      case 'huacha':
+        if (!res.total) return toast('金额为 0，无法导入');
+        item = { name: '花茶（' + count + '味）', detail: '组成：' + names.join('、'), qty: 1, unit: '剂', price: res.total, remark: '成本¥' + fmt(res.cost) + '×' + res.mult + '倍' };
+        break;
+      case 'yaoshan':
+        if (!res.total) return toast('金额为 0，无法导入');
+        item = { name: '药膳（' + count + '味）', detail: '组成：' + names.join('、'), qty: 1, unit: '份', price: res.total, remark: '成本¥' + fmt(res.cost) + '×' + res.mult + '倍' };
+        break;
+      case 'chabao':
+        if (!res.total) return toast('金额为 0，无法导入');
+        item = { name: '凉茶茶包（' + res.n + '包）', detail: '组成：' + names.join('、') + '；每包约¥' + fmt(res.perPack), qty: 1, unit: '份', price: res.total, remark: '共' + res.n + '包，每包约¥' + fmt(res.perPack) };
+        break;
+      case 'yaojiu':
+        if (!res.totalPrice) return toast('金额为 0，无法导入');
+        item = { name: '药酒（' + res.bottles + '瓶×' + res.bottleSize + 'ml）', detail: '组成：' + names.join('、') + '；单瓶约¥' + fmt(res.perBottle), qty: 1, unit: '份', price: res.totalPrice, remark: '共' + res.bottles + '瓶，单瓶约¥' + fmt(res.perBottle) };
+        break;
+      case 'daican':
+        if (!res.total) return toast('金额为 0，无法导入');
+        item = { name: '代餐（' + res.n + '包）', detail: '组成：' + names.join('、') + '；每包约¥' + fmt(res.perPack), qty: 1, unit: '份', price: res.total, remark: '共' + res.n + '包，每包约¥' + fmt(res.perPack) };
+        break;
+      case 'gaofang':
+        if (!res.totalPrice) return toast('金额为 0，无法导入');
+        item = { name: '膏方（' + res.bottles + '瓶）', detail: '组成：' + names.join('、') + '；每瓶约¥' + fmt(res.perBottle), qty: 1, unit: '份', price: res.totalPrice, remark: '共' + res.bottles + '瓶，每瓶约¥' + fmt(res.perBottle) };
+        break;
+    }
+
+    item.qtyManual = true;
+    item.herbUsage = herbUsage;
+    item.stockDeducted = false;
+
+    state.order.items.push(Object.assign({ id: uid(), days: '', times: '', dose: '' }, item));
+    renderOrder();
+    switchTab('order');
+    setOrderTab('current');
+    toast('已导入「' + item.name + '」，可点击「扣减库存」联动出库');
+    scheduleSave();
+  }
+
+  /* ==================== 订单 ==================== */
+  function computeAutoQty(it) {
+    const d = num(it.days), t = num(it.times), u = num(it.dose);
+    if (d > 0 && t > 0 && u > 0) return d * t * u;
+    return null;
+  }
+
+  function itemQty(it) {
+    if (it.qtyManual) return it.qty === '' || it.qty == null ? '' : it.qty;
+    const auto = computeAutoQty(it);
+    return auto != null ? auto : (it.qty === '' || it.qty == null ? '' : it.qty);
+  }
+
+  function orderTotal(items) {
+    return (items || []).reduce((s, it) => s + num(itemQty(it)) * num(it.price), 0);
+  }
+
+  const ORDER_UNITS = ['袋', '包', '瓶', '盒', '帖', '剂', '份', 'ml', '块', '件', 'kg', 'g'];
+
+  function renderOrder() {
+    const o = state.order;
+    $('#cusName').value = o.customer || '';
+    $('#cusPhone').value = o.phone || '';
+    $('#cusAddr').value = o.address || '';
+    $('#cusDate').value = o.date || todayStr();
+    $('#orderNote').value = o.note || '';
+
+    const tb = $('#orderBody');
+    if (!o.items.length) {
+      tb.innerHTML = `<tr class="empty"><td colspan="12">暂无条目，点击「＋ 添加条目」或从「食养方」一键导入</td></tr>`;
+    } else {
+      tb.innerHTML = o.items.map((it, i) => {
+        const q = itemQty(it);
+        const done = it.stockDeducted && Array.isArray(it.herbUsage) && it.herbUsage.length;
+        return `
+          <tr>
+            <td class="idx">${i + 1}</td>
+            <td><input data-oid="${it.id}" data-f="name" value="${esc(it.name)}" placeholder="品名"></td>
+            <td><input data-oid="${it.id}" data-f="detail" value="${esc(it.detail)}" placeholder="用法 / 明细"></td>
+            <td><input type="number" min="0" data-oid="${it.id}" data-f="days" value="${it.days === '' || it.days == null ? '' : it.days}"></td>
+            <td><input type="number" min="0" data-oid="${it.id}" data-f="times" value="${it.times === '' || it.times == null ? '' : it.times}"></td>
+            <td><input type="number" min="0" step="0.1" data-oid="${it.id}" data-f="dose" value="${it.dose === '' || it.dose == null ? '' : it.dose}"></td>
+            <td><input type="number" min="0" step="0.01" data-oid="${it.id}" data-f="qty" value="${q}" placeholder="自动"></td>
+            <td>
+              <select data-oid="${it.id}" data-f="unit">
+                ${ORDER_UNITS.map(u => `<option value="${u}" ${it.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+              </select>
+            </td>
+            <td><input type="number" min="0" step="0.01" data-oid="${it.id}" data-f="price" value="${it.price === '' || it.price == null ? '' : it.price}"></td>
+            <td class="o-amt">${fmt(num(q) * num(it.price))}</td>
+            <td>
+              <input data-oid="${it.id}" data-f="remark" value="${esc(it.remark)}" placeholder="备注">
+              ${done ? '<span class="badge-done">✓已出库</span>' : ''}
+            </td>
+            <td><button class="icon-btn" data-delitem="${it.id}" title="删除">✕</button></td>
+          </tr>`;
+      }).join('');
+    }
+    updateOrderTotal();
+    refreshScrollTops();
+  }
+
+  function updateOrderTotal() {
+    $('#orderTotal').textContent = fmt(orderTotal(state.order.items));
+  }
+
+  function addOrderItem(data) {
+    state.order.items.push(Object.assign({
+      id: uid(), name: '', detail: '', days: '', times: '', dose: '',
+      qty: '', unit: '份', price: '', remark: '', qtyManual: false,
+      herbUsage: [], stockDeducted: false
+    }, data || {}));
+    renderOrder();
+    scheduleSave();
+  }
+
+  /* ==================== 库存联动扣减 ==================== */
+  function convertGramsToUnit(grams, unit) {
+    if (unit === 'kg') return grams / 1000;
+    if (unit === '斤') return grams / 500;
+    return grams;
+  }
+
+  function deductStock() {
+    const pending = state.order.items.filter(it =>
+      !it.stockDeducted && Array.isArray(it.herbUsage) && it.herbUsage.length > 0
+    );
+    if (!pending.length) {
+      toast('没有可扣减的药材（可能已全部出库，或订单中没有药方条目）');
+      return;
+    }
+
+    const summary = [];
+    const errors = [];
+
+    pending.forEach(it => {
+      const qty = num(itemQty(it));
+      if (qty <= 0) return;
+
+      it.herbUsage.forEach(u => {
+        const gramsTotal = round2(num(u.dose) * qty);
+        if (gramsTotal <= 0) return;
+
+        const latest = getHerbLatest(u.name);
+        if (!latest) { errors.push(`⚠️ 药材「${u.name}」未入库，无法扣减`); return; }
+        const unit = latest.unit && WEIGHT_UNITS[latest.unit] ? latest.unit : null;
+        if (!unit) { errors.push(`⚠️ 药材「${u.name}」单位(${latest.unit || '未知'})非重量，请手动处理`); return; }
+
+        const converted = round2(convertGramsToUnit(gramsTotal, unit));
+        const price = getHerbPrice(u.name);
+        state.herbs.push({
+          id: uid(), name: u.name, origin: '开单出库', batch: '出库',
+          qty: -converted, unit: unit, price: price != null ? price : '',
+          date: todayStr(), handler: '系统', remark: '开单出库'
+        });
+        summary.push(`${u.name} -${fmt(converted)}${unit}`);
+      });
+
+      it.stockDeducted = true;
+    });
+
+    if (summary.length) {
+      renderHerbTable();
+      renderInventory();
+      updateRecipeResult(currentCat);
+      renderOrder();
+      saveNow();
+      let msg = '已扣减库存：' + summary.slice(0, 6).join('，');
+      if (summary.length > 6) msg += ' 等 ' + summary.length + ' 项';
+      toast(msg);
+    } else {
+      toast('没有需要扣减的药材用量' + (errors.length ? '（' + errors[0] + '）' : ''));
+    }
+  }
+
+  /* ==================== 历史订单 ==================== */
+  function updateHistoryCount() {
+    const el = $('#historyCount');
+    if (el) el.textContent = state.history.length ? '（' + state.history.length + '）' : '';
+  }
+
+  function renderHistory() {
+    const tb = $('#historyList');
+    if (!state.history.length) {
+      tb.innerHTML = `<tr class="empty"><td colspan="7">暂无历史订单，在「当前单据」点击「保存到历史」即可归档</td></tr>`;
+    } else {
+      tb.innerHTML = state.history.map((h, i) => {
+        const o = h.order || {};
+        const items = Array.isArray(o.items) ? o.items : [];
+        const total = orderTotal(items);
+        const savedAt = h.savedAt ? new Date(h.savedAt).toLocaleString('zh-CN', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+        return `<tr>
+          <td class="idx">${i + 1}</td>
+          <td style="font-size:.74rem;color:#5f7058">${esc(savedAt)}</td>
+          <td>${esc(o.customer || '—')}</td>
+          <td>${esc(o.date || '—')}</td>
+          <td>${items.length} 项</td>
+          <td class="amt">¥${fmt(total)}</td>
+          <td>
+            <button class="btn btn-sm" data-load="${h.id}">载入</button>
+            <button class="btn btn-sm" data-rexport="${h.id}">导出</button>
+            <button class="btn btn-sm danger" data-delhist="${h.id}">删除</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+    const totalAmount = state.history.reduce((s, h) => s + orderTotal((h.order || {}).items || []), 0);
+    $('#historyStats').innerHTML = `<span>历史订单：<b>${state.history.length}</b> 单</span><span>累计金额：<b>¥${fmt(totalAmount)}</b></span>`;
+    updateHistoryCount();
+    refreshScrollTops();
+  }
+
+  function saveOrderToHistory() {
+    if (!state.order.items.length) { toast('当前单据为空，无需保存'); return; }
+    const snapshot = JSON.parse(JSON.stringify(state.order));
+    state.history.unshift({ id: uid(), savedAt: new Date().toISOString(), order: snapshot });
+    if (state.history.length > 300) state.history.length = 300;
+    saveNow();
+    renderHistory();
+    toast('已保存到历史订单');
+  }
+
+  /* ==================== 导出明细 HTML ==================== */
+  function buildNotes(items, o) {
+    const notes = [];
+    const text = items.map(i => (i.name || '') + ' ' + (i.detail || '')).join(' ');
+    if (/药酒/.test(text)) notes.push('药酒每日适量（约 15～30ml），不可过量；肝病、高血压及酒精过敏者禁用。');
+    if (/代餐/.test(text)) notes.push('代餐建议用温水或牛奶冲调，每日 1～2 次，替代部分正餐，不宜完全替代三餐。');
+    if (/膏方/.test(text)) notes.push('膏方建议早晚各一勺，温水冲服或含服；感冒、发热、腹泻期间暂停服用；请冷藏保存。');
+    if (/茶包|凉茶|花茶/.test(text)) notes.push('茶包 / 凉茶 / 花茶请用沸水冲泡 5～10 分钟，可续水冲泡，当日饮完。');
+    if (/药膳/.test(text)) notes.push('药膳建议按食谱烹饪，适量食用；特殊体质请遵医嘱。');
+    notes.push('服用期间忌生冷、辛辣、油腻食物，忌浓茶。');
+    notes.push('如出现不适，请立即停用并及时就医。');
+    if (o && o.note && o.note.trim()) notes.push(o.note.trim());
+    return notes;
+  }
+
+  function buildOrderHTML(o) {
+    o = o || state.order;
+    const rows = Array.isArray(o.items) ? o.items : [];
+    const total = orderTotal(rows);
+    const notes = buildNotes(rows, o);
+    const dateStr = o.date || todayStr();
+    const itemRows = rows.map((it, i) => {
+      const q = itemQty(it);
+      return `<tr>
+        <td class="c">${i + 1}</td>
+        <td>${esc(it.name)}</td>
+        <td class="detail">${esc(it.detail)}</td>
+        <td class="c">${esc(q === '' ? '' : String(q))}</td>
+        <td class="c">${esc(it.unit)}</td>
+        <td class="r">${it.price === '' ? '' : fmt(it.price)}</td>
+        <td class="r">${fmt(num(q) * num(it.price))}</td>
+        <td class="detail">${esc(it.remark)}</td>
+      </tr>`;
+    }).join('');
+
+    return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>发货单 · ${esc(o.customer || '顾客')} · ${esc(dateStr)}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;background:#f0f6ea;color:#2f3d2c;padding:22px}
+  .sheet{max-width:900px;margin:0 auto;background:#fff;padding:34px 38px 42px;border-radius:8px;box-shadow:0 8px 30px -12px rgba(50,80,45,.35)}
+  h1{text-align:center;font-size:24px;letter-spacing:10px;margin-bottom:22px;font-weight:700}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;font-size:13.5px;color:#3a4f35;margin-bottom:16px;padding-bottom:14px;border-bottom:2px solid #cfe0c3}
+  .meta b{font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}
+  th{background:#eaf2e3;border:1px solid #cfe0c3;padding:8px 6px;font-size:12.5px;font-weight:600}
+  td{border:1px solid #dde9d3;padding:7px 6px;vertical-align:middle}
+  td.c,th.c{text-align:center}
+  td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+  td.detail{font-size:12px;color:#4a5f44}
+  .total{text-align:right;font-size:16px;margin:14px 0 24px;padding-top:10px;border-top:2px solid #cfe0c3}
+  .total b{font-size:24px;color:#a04a34;margin-left:8px}
+  .notes{background:#f5faf0;border:1px dashed #c2d9b4;border-radius:8px;padding:14px 18px;font-size:12.8px;line-height:1.9;color:#3a4f35}
+  .notes h3{font-size:14px;margin-bottom:6px;color:#4e7a42}
+  .notes ol{padding-left:20px}
+  .sign{margin-top:34px;display:flex;justify-content:space-between;font-size:13px;color:#4a5f44;padding-top:18px}
+  .no-print{text-align:center;margin:22px 0}
+  .no-print button{font-family:inherit;font-size:14px;padding:10px 26px;border-radius:999px;border:none;background:#3d5a3d;color:#f4fbf0;cursor:pointer;box-shadow:0 6px 18px -8px rgba(50,80,45,.9)}
+  @media print{body{background:#fff;padding:0}.no-print{display:none}.sheet{box-shadow:none;border-radius:0;padding:10mm}}
+</style></head>
+<body>
+  <div class="sheet">
+    <h1>发 货 单</h1>
+    <div class="meta">
+      <div>顾客姓名：<b>${esc(o.customer) || '—'}</b></div>
+      <div>联系电话：<b>${esc(o.phone) || '—'}</b></div>
+      <div>收货地址：<b>${esc(o.address) || '—'}</b></div>
+      <div>开单日期：<b>${esc(dateStr)}</b></div>
+    </div>
+    <table>
+      <thead><tr>
+        <th class="c" style="width:38px">序号</th>
+        <th style="width:120px">品名</th>
+        <th>用法 / 明细</th>
+        <th class="c" style="width:58px">数量</th>
+        <th class="c" style="width:46px">单位</th>
+        <th class="r" style="width:72px">单价</th>
+        <th class="r" style="width:80px">金额</th>
+        <th style="width:96px">备注</th>
+      </tr></thead>
+      <tbody>${itemRows || '<tr><td colspan="8" class="c" style="color:#999">无条目</td></tr>'}</tbody>
+    </table>
+    <div class="total">合计金额：<b>¥${fmt(total)}</b></div>
+    <div class="notes">
+      <h3>使用注意事项</h3>
+      <ol>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ol>
+    </div>
+    <div class="sign"><span>开单人：________________</span><span>顾客签字：________________</span></div>
+  </div>
+  <div class="no-print"><button onclick="window.print()">🖨️ 打印 / 另存为 PDF</button></div>
+</body></html>`;
+  }
+
+  function openOrderWindow(o) {
+    saveNow();
+    const html = buildOrderHTML(o);
+    const w = window.open('', '_blank');
+    if (!w) { toast('请允许浏览器弹出窗口后再试'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    toast('明细已生成，可打印或另存为 PDF');
+  }
+
+  /* ==================== 标签切换 ==================== */
+  function switchTab(name) {
+    $$('.bottom-nav .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(refreshScrollTops);
+  }
+  $$('.bottom-nav .tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+  function setOrderTab(name) {
+    $$('#orderTabs .sub-tab').forEach(t => t.classList.toggle('active', t.dataset.otab === name));
+    $('#orderCurrent').style.display = name === 'current' ? 'block' : 'none';
+    $('#orderHistory').style.display = name === 'history' ? 'block' : 'none';
+    requestAnimationFrame(refreshScrollTops);
+  }
+  $('#orderTabs').addEventListener('click', function (e) {
+    const btn = e.target.closest('.sub-tab');
+    if (!btn) return;
+    setOrderTab(btn.dataset.otab);
+  });
+
+  function setHerbTab(name) {
+    $$('#herbTabs .sub-tab').forEach(t => t.classList.toggle('active', t.dataset.htab === name));
+    $('#herbInventory').style.display = name === 'inventory' ? 'block' : 'none';
+    $('#herbCheckin').style.display = name === 'checkin' ? 'block' : 'none';
+    requestAnimationFrame(refreshScrollTops);
+  }
+  $('#herbTabs').addEventListener('click', function (e) {
+    const btn = e.target.closest('.sub-tab');
+    if (!btn) return;
+    setHerbTab(btn.dataset.htab);
+  });
+
+  /* ==================== 输入事件 ==================== */
+  document.addEventListener('input', function (e) {
+    const el = e.target;
+
+    if (el.dataset.rk && el.dataset.f) {
+      const catKey = el.dataset.rk;
+      const i = parseInt(el.dataset.ri, 10);
+      const f = el.dataset.f;
+      const r = state.recipes[catKey];
+      if (!r || !r.items[i]) return;
+      if (f === 'dose') r.items[i].dose = el.value === '' ? '' : parseFloat(el.value);
+      else r.items[i][f] = el.value;
+
+      const tr = el.closest('tr');
+      const p = getHerbPrice(r.items[i].name);
+      const amt = p != null && num(r.items[i].dose) > 0 ? num(r.items[i].dose) * p / 1000 : null;
+      if (tr) {
+        const pCell = tr.querySelector('.c-price');
+        const aCell = tr.querySelector('.c-amt');
+        if (pCell) pCell.textContent = p != null ? fmt(p) : '—';
+        if (aCell) aCell.textContent = amt != null ? fmt(amt) : '—';
+      }
+      updateRecipeResult(catKey);
+      scheduleSave();
+      return;
+    }
+
+    if (el.dataset.rk && el.dataset.p) {
+      const catKey = el.dataset.rk;
+      const key = el.dataset.p;
+      const r = state.recipes[catKey];
+      if (!r) return;
+      r.params[key] = el.value === '' ? '' : parseFloat(el.value);
+      updateRecipeResult(catKey);
+      scheduleSave();
+      return;
+    }
+
+    if (el.dataset.id && el.dataset.f) {
+      const herb = state.herbs.find(h => h.id === el.dataset.id);
+      if (!herb) return;
+      if (el.type === 'number') herb[el.dataset.f] = el.value === '' ? '' : parseFloat(el.value);
+      else herb[el.dataset.f] = el.value;
+
+      const tr = el.closest('tr');
+      const amtCell = tr.querySelector('.amt');
+      if (amtCell) amtCell.textContent = fmt(num(herb.qty) * num(herb.price));
+      updateHerbStats();
+      renderInventory();
+      if (el.dataset.f === 'name' || el.dataset.f === 'price') {
+        updateDatalist();
+        updateRecipeResult(currentCat);
+      }
+      scheduleSave();
+      return;
+    }
+
+    if (el.dataset.invName && el.dataset.invF) {
+      const name = el.dataset.invName;
+      const field = el.dataset.invF;
+      if (field === 'qty') return;
+      handleInventoryEdit(name, field, el.value);
+      return;
+    }
+
+    if (el.dataset.oid && el.dataset.f) {
+      const it = state.order.items.find(x => x.id === el.dataset.oid);
+      if (!it) return;
+      const f = el.dataset.f;
+      const val = el.type === 'number' ? (el.value === '' ? '' : parseFloat(el.value)) : el.value;
+
+      if (f === 'qty') {
+        it.qtyManual = el.value !== '';
+        it.qty = val;
+      } else {
+        it[f] = val;
+        if (['days', 'times', 'dose'].includes(f) && !it.qtyManual) {
+          it.qty = computeAutoQty(it) != null ? computeAutoQty(it) : '';
+          const qtyInput = el.closest('tr').querySelector('[data-f="qty"]');
+          if (qtyInput) qtyInput.value = it.qty === '' ? '' : it.qty;
+        }
+      }
+      const tr = el.closest('tr');
+      const amtCell = tr.querySelector('.o-amt');
+      if (amtCell) amtCell.textContent = fmt(num(itemQty(it)) * num(it.price));
+      updateOrderTotal();
+      scheduleSave();
+      return;
+    }
+
+    if (el.id === 'cusName') { state.order.customer = el.value; scheduleSave(); return; }
+    if (el.id === 'cusPhone') { state.order.phone = el.value; scheduleSave(); return; }
+    if (el.id === 'cusAddr') { state.order.address = el.value; scheduleSave(); return; }
+    if (el.id === 'cusDate') { state.order.date = el.value; scheduleSave(); return; }
+    if (el.id === 'orderNote') { state.order.note = el.value; scheduleSave(); return; }
+  });
+
+  document.addEventListener('change', function (e) {
+    const el = e.target;
+    if (el.dataset.invName && el.dataset.invF === 'qty') {
+      handleInventoryQty(el.dataset.invName, el.value);
+    }
+  });
+
+  /* ==================== 全局点击事件 ==================== */
+  document.addEventListener('click', function (e) {
+    const target = e.target;
+
+    const delR = target.closest('[data-delr]');
+    if (delR) {
+      const catKey = delR.dataset.delr;
+      const i = parseInt(delR.dataset.ri, 10);
+      const r = state.recipes[catKey];
+      if (!r || isNaN(i)) return;
+      r.items.splice(i, 1);
+      renderRecipe(catKey);
+      scheduleSave();
+      return;
+    }
+
+    const delH = target.closest('[data-delherb]');
+    if (delH) {
+      state.herbs = state.herbs.filter(h => h.id !== delH.dataset.delherb);
+      renderHerbTable(); renderInventory(); updateDatalist(); updateRecipeResult(currentCat);
+      scheduleSave();
+      toast('已删除该入库记录');
+      return;
+    }
+
+    const delI = target.closest('[data-delitem]');
+    if (delI) {
+      state.order.items = state.order.items.filter(x => x.id !== delI.dataset.delitem);
+      renderOrder();
+      scheduleSave();
+      return;
+    }
+
+    const loadBtn = target.closest('[data-load]');
+    if (loadBtn) {
+      const h = state.history.find(x => x.id === loadBtn.dataset.load);
+      if (!h) return;
+      showConfirm('载入此历史订单将<b>覆盖当前单据</b>，是否继续？', '载入历史订单').then(ok => {
+        if (!ok) return;
+        state.order = JSON.parse(JSON.stringify(h.order));
+        if (!Array.isArray(state.order.items)) state.order.items = [];
+        state.order.items.forEach(it => {
+          if (!it.id) it.id = uid();
+          if (!Array.isArray(it.herbUsage)) it.herbUsage = [];
+          if (typeof it.stockDeducted !== 'boolean') it.stockDeducted = false;
+        });
+        renderOrder();
+        setOrderTab('current');
+        scheduleSave();
+        toast('已载入历史订单');
+      });
+      return;
+    }
+
+    const rexBtn = target.closest('[data-rexport]');
+    if (rexBtn) {
+      const h = state.history.find(x => x.id === rexBtn.dataset.rexport);
+      if (!h) return;
+      openOrderWindow(h.order);
+      return;
+    }
+
+    const delHist = target.closest('[data-delhist]');
+    if (delHist) {
+      showConfirm('确定删除这条历史订单吗？此操作不可恢复。', '删除历史订单').then(ok => {
+        if (!ok) return;
+        state.history = state.history.filter(x => x.id !== delHist.dataset.delhist);
+        renderHistory();
+        saveNow();
+        toast('历史订单已删除');
+      });
+      return;
+    }
+  });
+
+  /* ==================== 食养方区域按钮 ==================== */
+  $('#recipeArea').addEventListener('click', function (e) {
+    const ocrBtn = e.target.closest('[data-ocr]');
+    if (ocrBtn) { openOcrModal(currentCat); return; }
+
+    const addBtn = e.target.closest('[data-additem]');
+    if (addBtn) {
+      const r = state.recipes[currentCat];
+      if (r.items.length >= 40) return toast('最多 40 味');
+      r.items.push({ name: '', dose: '' });
+      renderRecipe(currentCat);
+      const tb = $('#recipeArea').querySelector('tbody');
+      const last = tb.lastElementChild;
+      if (last) { const inp = last.querySelector('input'); if (inp) inp.focus(); }
+      scheduleSave();
+      return;
+    }
+
+    const clearBtn = e.target.closest('[data-clearrecipe]');
+    if (clearBtn) {
+      showConfirm('确定清空「' + CATS[currentCat].label + '」的药材组成吗？', '清空配方').then(ok => {
+        if (!ok) return;
+        state.recipes[currentCat].items = [{ name: '', dose: '' }];
+        renderRecipe(currentCat);
+        scheduleSave();
+      });
+      return;
+    }
+
+    const impBtn = e.target.closest('[data-import]');
+    if (impBtn) { importRecipe(impBtn.dataset.import); return; }
+  });
+
+  $('#subTabs').addEventListener('click', function (e) {
+    const btn = e.target.closest('.sub-tab');
+    if (!btn) return;
+    currentCat = btn.dataset.cat;
+    $$('#subTabs .sub-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === currentCat));
+    renderRecipe(currentCat);
+  });
+
+  /* ==================== 文字识别模态框事件 ==================== */
+  $('#ocrModal').addEventListener('click', function (e) {
+    if (e.target === $('#ocrModal')) closeOcrModal();
+  });
+
+  $$('[data-ocr-close]').forEach(btn => btn.addEventListener('click', closeOcrModal));
+
+  const ocrParseBtn = $('[data-ocr-parse]');
+  if (ocrParseBtn) {
+    ocrParseBtn.addEventListener('click', function () {
+      const text = $('#ocrText').value;
+      if (!text.trim()) { toast('请先粘贴或输入组方文字'); return; }
+      const parsed = parseRecipeText(text);
+      if (!parsed.length) { toast('未能识别到药材，请检查格式，例如：黄芪15g 当归10g'); return; }
+      parsed.forEach(r => { r.checked = true; });
+      ocrParsed = parsed;
+      renderOcrPreview();
+      toast('识别到 ' + parsed.length + ' 味药材');
+    });
+  }
+
+  const ocrSampleBtn = $('[data-ocr-sample]');
+  if (ocrSampleBtn) {
+    ocrSampleBtn.addEventListener('click', function () {
+      $('#ocrText').value = '黄芪 15g\n当归 10克\n枸杞 10\n陈皮 6g\n甘草 5g';
+    });
+  }
+
+  const ocrClearBtn = $('[data-ocr-clear]');
+  if (ocrClearBtn) {
+    ocrClearBtn.addEventListener('click', function () {
+      $('#ocrText').value = '';
+      ocrParsed = [];
+      renderOcrPreview();
+    });
+  }
+
+  const ocrPreviewEl = $('#ocrPreview');
+  if (ocrPreviewEl) {
+    ocrPreviewEl.addEventListener('input', function (e) {
+      const tr = e.target.closest('tr[data-ocr-idx]');
+      if (!tr) return;
+      const idx = parseInt(tr.dataset.ocrIdx, 10);
+      const r = ocrParsed[idx];
+      if (!r) return;
+
+      if (e.target.matches('[data-ocr-name]')) {
+        r.name = e.target.value;
+        const price = getHerbPrice(r.name);
+        r.price = price;
+        r.matched = price != null;
+        const cells = tr.children;
+        if (cells[3]) cells[3].textContent = price != null ? fmt(price) : '—';
+        if (cells[4]) cells[4].innerHTML = r.matched
+          ? '<span class="ocr-status-ok">✓ 已匹配</span>'
+          : '<span class="ocr-status-warn">⚠ 未入库</span>';
+      } else if (e.target.matches('[data-ocr-grams]')) {
+        r.grams = parseFloat(e.target.value) || 0;
+      }
+    });
+
+    ocrPreviewEl.addEventListener('change', function (e) {
+      if (e.target.matches('[data-ocr-check]')) {
+        const tr = e.target.closest('tr[data-ocr-idx]');
+        if (!tr) return;
+        const idx = parseInt(tr.dataset.ocrIdx, 10);
+        if (ocrParsed[idx]) ocrParsed[idx].checked = e.target.checked;
+        const okCount = ocrParsed.filter(r => r.checked).length;
+        $('#ocrSummary').textContent = `识别到 ${ocrParsed.length} 味，已勾选 ${okCount} 味`;
+        $('[data-ocr-import]').disabled = okCount === 0;
+      }
+      if (e.target.matches('[data-ocr-check-all]')) {
+        const checked = e.target.checked;
+        ocrParsed.forEach(r => { r.checked = checked; });
+        $$('#ocrPreview [data-ocr-check]').forEach(cb => { cb.checked = checked; });
+        const okCount = ocrParsed.filter(r => r.checked).length;
+        $('#ocrSummary').textContent = `识别到 ${ocrParsed.length} 味，已勾选 ${okCount} 味`;
+        $('[data-ocr-import]').disabled = okCount === 0;
+      }
+    });
+  }
+
+  const ocrImportBtn = $('[data-ocr-import]');
+  if (ocrImportBtn) ocrImportBtn.addEventListener('click', importOcrToRecipe);
+
+  /* ==================== 药材库按钮 ==================== */
+  $('#btnAddHerb').addEventListener('click', function () {
+    const h = { id: uid(), name: '', origin: '', batch: '', qty: '', unit: 'kg', price: '', date: todayStr(), handler: '', remark: '' };
+    state.herbs.push(h);
+    renderHerbTable(); renderInventory();
+    const rows = $('#herbBody').querySelectorAll('tr');
+    const last = rows[rows.length - 1];
+    if (last) last.querySelector('input[data-f="name"]').focus();
+    scheduleSave();
+  });
+
+  $('#btnImportHerbs').addEventListener('click', () => $('#herbFileInput').click());
+  $('#btnTemplateHerbs').addEventListener('click', downloadHerbTemplate);
+
+  $('#herbFileInput').addEventListener('change', function (e) {
+    const f = e.target.files && e.target.files[0];
+    if (f) importHerbFile(f);
+    e.target.value = '';
+  });
+
+  $('#btnSeedHerbs').addEventListener('click', function () {
+    showConfirm('将追加示例药材到入库流水，是否继续？', '载入示例药材').then(ok => {
+      if (!ok) return;
+      SAMPLE_HERBS.forEach(h => state.herbs.push(Object.assign({ id: uid() }, h)));
+      renderHerbTable(); renderInventory(); updateDatalist(); updateRecipeResult(currentCat);
+      scheduleSave();
+      toast('示例药材已载入');
+    });
+  });
+
+  $('#btnExportInventory').addEventListener('click', exportInventoryCSV);
+  $('#btnExportHerbs').addEventListener('click', exportHerbsCSV);
+
+  $('#btnClearHerbs').addEventListener('click', function () {
+    showConfirm('确定清空<b>全部入库流水</b>吗？此操作不可恢复。', '清空入库流水').then(ok => {
+      if (!ok) return;
+      state.herbs = [];
+      renderHerbTable(); renderInventory(); updateDatalist(); updateRecipeResult(currentCat);
+      saveNow();
+      toast('入库流水已清空');
+    });
+  });
+
+  /* ==================== 订单按钮 ==================== */
+  $('#btnAddItem').addEventListener('click', function () {
+    addOrderItem({});
+    const rows = $('#orderBody').querySelectorAll('tr');
+    const last = rows[rows.length - 1];
+    if (last) { const inp = last.querySelector('input[data-f="name"]'); if (inp) inp.focus(); }
+  });
+
+  $('#btnDeductStock').addEventListener('click', deductStock);
+  $('#btnSaveOrder').addEventListener('click', saveOrderToHistory);
+
+  $('#btnClearOrder').addEventListener('click', function () {
+    showConfirm('清空当前单据？顾客信息与所有条目都会被清除。', '清空单据').then(ok => {
+      if (!ok) return;
+      state.order = { customer: '', phone: '', address: '', date: todayStr(), note: '', items: [] };
+      renderOrder();
+      scheduleSave();
+      toast('单据已清空');
+    });
+  });
+
+  $('#btnExport').addEventListener('click', function () {
+    if (!state.order.items.length) { toast('单据还没有条目，无法导出'); return; }
+    openOrderWindow(state.order);
+  });
+
+  $('#btnClearHistory').addEventListener('click', function () {
+    if (!state.history.length) { toast('暂无历史订单'); return; }
+    showConfirm('确定清空<b>全部历史订单</b>吗？此操作不可恢复。', '清空历史订单').then(ok => {
+      if (!ok) return;
+      state.history = [];
+      renderHistory();
+      saveNow();
+      toast('历史订单已清空');
+    });
+  });
+
+  /* ==================== 初始化 ==================== */
+  function init() {
+    load();
+    bindConfirmEvents();
+    updateDatalist();
+    initScrollBoxes();
+    renderHerbTable();
+    renderInventory();
+    renderRecipe(currentCat);
+    renderOrder();
+    renderHistory();
+    setOrderTab('current');
+    setHerbTab('inventory');
+    requestAnimationFrame(refreshScrollTops);
+    saveNow();
+  }
+
+  init();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').then(reg => {
+      console.log('SW 注册成功:', reg.scope);
+    }).catch(err => {
+      console.warn('SW 注册失败（不影响主功能）', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
